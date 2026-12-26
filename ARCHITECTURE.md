@@ -124,6 +124,26 @@ Redis carries messages like "ball 812 is stored", without the ball itself. The o
 PostgreSQL. Chat, commentary and summaries go through an ordered log in the database in the same way, so
 every fan sees them whichever instance they are on.
 
+### On Vercel
+
+The live site runs on Vercel, which starts copies of the server when requests come in and freezes them
+when they are idle. `apps/server/src/vercel.ts` is the entry for it, and the rest is the same code.
+
+- **Nothing may be frozen halfway.** A copy that froze inside a transaction would keep the match row locked
+  for everyone. So a copy opens the database for its first visitor, and closes everything properly soon
+  after the last one: it finishes the ball, then the AI work, then the connections. Only then may it be
+  frozen (`on-demand.ts`).
+- **The match pauses with nobody there.** The deadline for the next ball is in the database, so the next
+  visitor starts the same game again from the next ball.
+- **Connections are renewed.** Vercel cuts them after 5 minutes. The server closes each one a little
+  earlier with code 4000, and the page reconnects with its last ball. It is ordinary replay, so nothing can be lost.
+- **50 fans arrive at about 30 copies.** PostgreSQL has some 100 connections, and each copy could want 12.
+  They go through a pooler, which lends a connection for one transaction at a time. That works because the
+  app keeps nothing in a connection between transactions. The migrations do, so they run at build time
+  over a direct connection.
+- **AI requests are limited together.** The database remembers the last one, so 30 copies do not use up a
+  free quota 30 times as fast.
+
 ## Data model
 
 ```mermaid
@@ -240,7 +260,8 @@ Redis Pub/Sub drops messages when a subscriber is away, so it cannot be trusted 
 Instances only say "ball 812 is stored", and everyone reads the ball from the database. Each room also
 asks for the newest number four times a second, which finds anything a lost hint would have hidden.
 
-It costs a tiny query every 250 ms for each instance with viewers.
+It costs a tiny query every 250 ms for each instance with viewers. It is also why the site runs on
+Vercel without any Redis.
 
 ### Plain WebSocket, not Socket.IO
 
@@ -284,6 +305,13 @@ If moderation cannot give a verdict, nothing is posted. The brief asks for moder
 and one unchecked message in front of every fan is worse than one asked to try again.
 
 It costs availability: without a working AI key, chat is effectively closed.
+
+### A free host that sleeps
+
+Vercel costs nothing and needs no looking after. The price is that the match stops when nobody is watching,
+although the brief asks for one that never does. Every fan who is there still gets a ball every 2.4 seconds.
+The same code runs without pauses on any host that keeps a process alive
+([docs/deploy.md](docs/deploy.md)).
 
 ### One repository, one process, one image
 

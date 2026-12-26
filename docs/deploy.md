@@ -1,24 +1,45 @@
 # Putting it online
 
-**Not done yet.** The Docker setup has been [built and started](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) on GitHub's machines. No public host has run it.
+The live site runs on Vercel, with a free Neon database. It costs nothing, and it has one drawback you
+should know about: **the match pauses when nobody is watching.** Options B to D keep it going day and
+night. The same code runs on all of them.
 
-## What the host has to offer
+| Option              | Price, December 2026   | Match with nobody watching        | Tried                                                                                                  |
+| ------------------- | ---------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A: Vercel and Neon  | Free                   | Pauses, then goes on where it was | Yes, this is the live site                                                                             |
+| B: Railway          | From $5 a month        | Goes on                           | No                                                                                                     |
+| C: Render           | About $15 a month      | Goes on                           | No                                                                                                     |
+| D: a Docker server  | Whatever the server is | Goes on                           | [On GitHub's machines](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) only     |
 
-- A process that never sleeps. The match must go on with nobody watching, so most free plans are out.
-- WebSockets on the same address as the site, over HTTPS.
-- PostgreSQL that is not deleted after a trial.
-- A place near your fans. Singapore or Mumbai for India.
+## Option A: Vercel and Neon, free
 
-## Why not Vercel
+```sh
+vercel link
+vercel integration add neon --billing-plan free_v3 --meta region=sin1 --meta auth=false -e production
+vercel env add AI_API_KEY production --sensitive
+vercel deploy --prod
+```
 
-Vercel runs code when a request comes in and pauses it afterwards. On its free plan, as of December 2026:
+The other AI settings from [.env.example](../.env.example) are added in the same way as `AI_API_KEY`. Leave
+all of them out to start without AI. The function and the database both have to be in Singapore. For
+another region, set `FUNCTION_REGION` for the build.
 
-- Every WebSocket is cut after 5 minutes. Phones would reconnect and catch up, but the interruption stays.
-- The match would stop whenever nobody is watching. Vercel's background process, still in beta, could keep it
-  going, but its monthly allowance is used up after about 17 days.
-- An open page uses up the free allowance even when idle. Once that is gone, the site goes offline.
+`scripts/build-vercel.ts` builds the site and the server, then creates or updates the tables.
 
-## Option A: Railway, from $5 a month
+What Vercel changes, and what the app does about it:
+
+| On Vercel                                      | What the app does                                                                                                           |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Code only runs while someone is connected      | The match pauses about a minute after the last visitor and continues from the next ball. Nothing is made up for the pause   |
+| Every connection is cut after 5 minutes        | The server ends it after 4.5 minutes, with code 4000. The page reconnects at once and no ball is lost                       |
+| A crowd is spread over dozens of server copies | They share the database through Neon's pooler. The row lock still lets only one of them bowl each ball                      |
+| Open pages use up the free monthly allowance   | A page that nobody has touched for 30 minutes, or that has been hidden for a minute, disconnects until someone returns to it |
+
+The free allowance is 360 GB-hours a month. One server copy uses 2 of them per hour, so that is about 180
+hours with a single copy running. If it is used up, Vercel takes the site offline. The numbers are under **Usage** in
+the Vercel dashboard.
+
+## Option B: Railway, from $5 a month
 
 Prices as of December 2026: the Hobby plan costs $5 a month and includes $5 of usage. The app and its
 database should use about that much, judging by the memory they need here. Anything above it is charged on top. Hobby services stay awake, and a
@@ -37,7 +58,7 @@ database can grow to 5 GB. The free plan is too small: its 0.5 GB would be full 
 
 5. Wait until `https://<your-domain>/api/ready` says `ready`.
 
-## Option B: Render, about $15 a month
+## Option C: Render, about $15 a month
 
 Prices as of December 2026: $7 for the smallest web service that stays awake, $6 for the smallest paid
 database and $1.50 for its 5 GB of storage.
@@ -49,7 +70,7 @@ database and $1.50 for its 5 GB of storage.
 
 Tables and the demo match are created on the first start.
 
-## Option C: any server with Docker
+## Option D: any server with Docker
 
 This runs two app instances with Redis, PostgreSQL and automatic HTTPS. Point a domain at the server,
 open ports 80 and 443, and then:
@@ -79,6 +100,12 @@ the **Shell** tab of the web service on Render, or `docker compose exec app sh` 
 node apps/server/src/cli/create-admin.ts --email you@example.com --name "Your name"
 ```
 
+On Vercel there is no server to log in to. Run it on your own computer, in the linked folder:
+
+```sh
+vercel env run -e production -- node apps/server/src/cli/create-admin.ts --email you@example.com --name "Your name"
+```
+
 It asks for a password without showing it. For the match on your own computer, the same command is
 `pnpm admin:create --email ... --name ...`.
 
@@ -93,7 +120,8 @@ pnpm test:idle   --base https://your-host --out docs/evidence/idle-run.json
 - `test:live` connects 50 fans and measures 100 balls, in about 4 minutes. It fails if a single ball
   reaches a single fan later than one second.
 - `test:replay` drops 10 fans for 12 seconds and compares what they get back with the stored balls.
-- `test:idle` leaves the site alone for 20 minutes and checks that the match kept going.
+- `test:idle` leaves the site alone for 20 minutes and checks that the match kept going. On Vercel it
+  fails, because the match pauses there.
 
 Then, on a phone: sign up, make a pick, post a message, ask a question, turn on flight mode and reload.
 
@@ -102,7 +130,8 @@ rate limit.
 
 ## Keeping it running
 
-- **Watch** `/api/ready`. It fails when the database is unreachable or the match has stood still for ten
+- **Watch** `/api/ready`, but not on Vercel, where every check would wake the match and use up the free
+  allowance. `/api/health` wakes nothing. `/api/ready` fails when the database is unreachable or the match has stood still for ten
   seconds. Hosts should restart on `/api/health` instead, since restarting does not fix a database.
 - **Look inside** with `/api/admin/diagnostics` as an admin: memory, sockets, waiting AI jobs, and how
   many of the last 1,000 balls have an AI line.
