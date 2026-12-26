@@ -39,6 +39,8 @@ databases:
   - name: krikbuzz-database
     plan: 0.1c-256mb
     region: singapore
+    # A day of balls takes about 28 MB, so this lasts for months. It can be raised, never lowered.
+    diskSizeGB: 5
     postgresMajorVersion: "18"
     # Reachable only from the service above.
     ipAllowList: []
