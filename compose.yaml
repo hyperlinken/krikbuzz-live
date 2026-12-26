@@ -1,0 +1,62 @@
+# The whole system on one machine: two app instances behind HTTPS, PostgreSQL and Redis.
+# Set POSTGRES_PASSWORD, SITE_ADDRESS and the AI settings in .env, then:
+#   docker compose up --build --detach
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgres://krikbuzz:${POSTGRES_PASSWORD:?set it in .env}@database/krikbuzz
+      REDIS_URL: redis://redis
+      PUBLIC_ORIGIN: https://${SITE_ADDRESS:-localhost}
+      TRUST_PROXY: 1
+    depends_on:
+      database: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    # Long enough to finish the ball in progress and say goodbye to every fan.
+    stop_grace_period: 20s
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on: [app]
+
+  database:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_DB: krikbuzz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: ["database:/var/lib/postgresql"]
+    healthcheck:
+      test: pg_isready --username krikbuzz
+      interval: 5s
+      retries: 12
+
+  # Carries nudges between the instances and stores nothing, so it needs no disk.
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no
+    healthcheck:
+      test: redis-cli ping
+      interval: 5s
+      retries: 12
+
+volumes:
+  database:
+  certificates:

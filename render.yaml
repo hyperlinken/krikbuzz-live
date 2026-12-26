@@ -1,0 +1,44 @@
+# One always-on instance and its database, both in Singapore, the Render region nearest to India.
+# These are paid plans. A free web service sleeps after 15 idle minutes, which would stop the match,
+# and a free database is deleted after a month. docs/deploy.md has the steps.
+
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    numInstances: 1
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: krikbuzz-database
+          property: connectionString
+      # The log says so if this number is too low.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: AI_PROVIDER
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: AI_MODEL_COMMENTARY
+        sync: false
+      # Set to "true" with a paid AI key, so that balls bowled to an empty house get a line too.
+      - key: AI_COMMENTARY_ALWAYS
+        value: "false"
+      - key: AI_COMMENTARY_RPM
+        value: "4"
+
+databases:
+  - name: krikbuzz-database
+    plan: 0.1c-256mb
+    region: singapore
+    postgresMajorVersion: "18"
+    # Reachable only from the service above.
+    ipAllowList: []
