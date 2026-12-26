@@ -1,5 +1,6 @@
+import type { Scorecard } from '@krikbuzz/contracts';
 import { ballEvent } from '@krikbuzz/contracts/schemas';
-import type { MatchState, Scorecard } from '@krikbuzz/cricket';
+import type { MatchState } from '@krikbuzz/cricket';
 import { applyBall, currentInnings, openTarget, startCycle } from '@krikbuzz/cricket';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from '../../apps/server/src/db/migrate.ts';

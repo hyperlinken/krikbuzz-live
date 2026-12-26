@@ -44,14 +44,6 @@ interface BallRow {
   line?: string | null;
 }
 
-/** One serialised ball. The string is shared by every socket that needs it. */
-export interface BallFrame {
-  seq: number;
-  overClosed: boolean;
-  cycleId: number;
-  json: string;
-}
-
 const SELECT = `
   SELECT b.*, i.batting_team, i.bowling_team, i.target,
          c.names ->> b.striker_id AS striker,
@@ -111,13 +103,6 @@ function toEvent(matchId: string, row: BallRow): BallEvent {
     occurredAt: row.occurred_at.toISOString(),
   };
 }
-
-export const toFrame = (ball: BallEvent): BallFrame => ({
-  seq: ball.seq,
-  overClosed: ball.overClosed,
-  cycleId: ball.cycleId,
-  json: JSON.stringify(ball),
-});
 
 /** Balls from `from` to `to` inclusive, ascending, straight from the durable history. */
 export async function readBalls(

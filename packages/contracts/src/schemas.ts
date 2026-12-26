@@ -40,8 +40,6 @@ export const chatBody = z.object({ text: plainText(CHAT_LIMIT.maxLength) });
 
 export const askBody = z.object({ question: plainText(QUESTION_MAX_LENGTH) });
 
-export const simulateBody = z.strictObject({}).optional();
-
 /** A cursor is a plain non-negative integer that JavaScript can represent exactly. */
 export const cursor = z
   .string()

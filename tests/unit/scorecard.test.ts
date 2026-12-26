@@ -1,4 +1,4 @@
-import type { Scorecard } from '@krikbuzz/cricket';
+import type { Scorecard } from '@krikbuzz/contracts';
 import {
   applyBall,
   ballChip,

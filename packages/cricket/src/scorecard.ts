@@ -1,81 +1,12 @@
 import type {
   BallEvent,
-  InningsNumber,
-  MatchPhase,
-  MatchResult,
+  BatterLine,
+  InningsCard,
   PlayerId,
+  Scorecard,
   TeamId,
 } from '@krikbuzz/contracts';
 import { teamById } from './teams.ts';
-
-export interface BatterLine {
-  id: PlayerId;
-  name: string;
-  runs: number;
-  /** A no-ball counts as a ball faced. A wide does not. */
-  balls: number;
-  fours: number;
-  sixes: number;
-  dismissal: { bowler: string; seq: number } | null;
-}
-
-export interface BowlerLine {
-  id: PlayerId;
-  name: string;
-  legalBalls: number;
-  runs: number;
-  wickets: number;
-  extras: number;
-}
-
-export interface OverLine {
-  over: number;
-  bowler: string;
-  runs: number;
-  wickets: number;
-  closed: boolean;
-  firstSeq: number;
-  lastSeq: number;
-}
-
-export interface FallOfWicket {
-  wicket: number;
-  runs: number;
-  overs: string;
-  batter: string;
-  seq: number;
-}
-
-export interface InningsCard {
-  innings: InningsNumber;
-  battingTeam: TeamId;
-  bowlingTeam: TeamId;
-  target: number | null;
-  runs: number;
-  wickets: number;
-  legalBalls: number;
-  wides: number;
-  noBalls: number;
-  /** Batters who have reached the crease, in batting order. */
-  batters: BatterLine[];
-  /** Bowlers in the order they first bowled. */
-  bowlers: BowlerLine[];
-  overs: OverLine[];
-  fallOfWickets: FallOfWicket[];
-  strikerId: PlayerId | null;
-  nonStrikerId: PlayerId | null;
-  freeHit: boolean;
-  closed: boolean;
-}
-
-/** One game's card, rebuilt by folding its balls. Server and client share this code. */
-export interface Scorecard {
-  cycleId: number;
-  throughSeq: number;
-  innings: InningsCard[];
-  phase: MatchPhase;
-  result: MatchResult | null;
-}
 
 const newBatter = (team: TeamId, id: PlayerId): BatterLine => ({
   id,

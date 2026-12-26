@@ -174,6 +174,103 @@ export type ServerEvent =
   | SyncEvent
   | ResetEvent;
 
+export interface BatterLine {
+  id: PlayerId;
+  name: string;
+  runs: number;
+  /** A no-ball counts as a ball faced. A wide does not. */
+  balls: number;
+  fours: number;
+  sixes: number;
+  dismissal: { bowler: string; seq: number } | null;
+}
+
+export interface BowlerLine {
+  id: PlayerId;
+  name: string;
+  legalBalls: number;
+  runs: number;
+  wickets: number;
+  extras: number;
+}
+
+export interface OverLine {
+  over: number;
+  bowler: string;
+  runs: number;
+  wickets: number;
+  closed: boolean;
+  firstSeq: number;
+  lastSeq: number;
+}
+
+export interface FallOfWicket {
+  wicket: number;
+  runs: number;
+  overs: string;
+  batter: string;
+  seq: number;
+}
+
+export interface InningsCard {
+  innings: InningsNumber;
+  battingTeam: TeamId;
+  bowlingTeam: TeamId;
+  target: number | null;
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  wides: number;
+  noBalls: number;
+  /** Batters who have reached the crease, in batting order. */
+  batters: BatterLine[];
+  /** Bowlers in the order they first bowled. */
+  bowlers: BowlerLine[];
+  overs: OverLine[];
+  fallOfWickets: FallOfWicket[];
+  strikerId: PlayerId | null;
+  nonStrikerId: PlayerId | null;
+  freeHit: boolean;
+  closed: boolean;
+}
+
+/** One game's card, rebuilt by folding its balls. Server and client share this code. */
+export interface Scorecard {
+  cycleId: number;
+  throughSeq: number;
+  innings: InningsCard[];
+  phase: MatchPhase;
+  result: MatchResult | null;
+}
+
+/** Everything a fan needs to draw the page at one instant. The socket continues from `lastSeq`. */
+export interface MatchSnapshot {
+  matchId: string;
+  lastSeq: number;
+  cycleId: number;
+  teams: Team[];
+  /** Null until the very first ball. */
+  scorecard: Scorecard | null;
+  recentBalls: StoredBall[];
+  openPrediction: PredictionTarget;
+  /** The game before this one, so its result stays readable after the next has started. */
+  previousGame: { cycleId: number; text: string } | null;
+  summaries: InningsSummary[];
+  ballIntervalMs: number;
+}
+
+/** The card exactly as it stood after one ball, used as evidence for an Ask answer. */
+export interface ScorecardAt {
+  asOfSeq: number;
+  scorecard: Scorecard | null;
+}
+
+export interface OwnPredictions {
+  cycleId: number;
+  predictions: Prediction[];
+  rank: LeaderboardRow | null;
+}
+
 export type Role = 'fan' | 'admin';
 
 export interface PublicUser {
