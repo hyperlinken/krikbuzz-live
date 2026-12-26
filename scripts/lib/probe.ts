@@ -112,6 +112,51 @@ export function openListener(base: string, matchId: string, since: number): List
   return listener;
 }
 
+interface Diagnostics {
+  memoryMb: number;
+  eventLoopDelayMs: { p50: number; p99: number; max: number };
+  connections: { open: number; waiting: number };
+  sockets: { sockets: number; bufferedBytes: number };
+}
+
+const SAMPLE_EVERY_MS = 5000;
+
+/** Samples the server's own figures during a run. Without an admin token it reports nothing. */
+export function watchServer(base: string, token: string | undefined) {
+  const samples: Diagnostics[] = [];
+  let failed = 0;
+  const sample = async () => {
+    const response = await fetch(new URL('/api/admin/diagnostics', base), {
+      headers: { authorization: `Bearer ${token}` },
+    }).catch(() => null);
+    if (response?.ok) samples.push((await response.json()) as Diagnostics);
+    else failed += 1;
+  };
+  const first = token ? sample() : null;
+  const timer = token ? setInterval(sample, SAMPLE_EVERY_MS) : undefined;
+  const most = (read: (entry: Diagnostics) => number) => Math.max(...samples.map(read));
+  return {
+    async finish() {
+      if (!token) return 'not recorded: ADMIN_TOKEN was not set';
+      clearInterval(timer);
+      await first;
+      await sample();
+      const [start, end] = [samples[0], samples.at(-1)];
+      if (!start || !end) return 'not recorded: the server refused every sample';
+      return {
+        samples: samples.length,
+        failedSamples: failed,
+        memoryMb: { start: start.memoryMb, end: end.memoryMb, max: most((s) => s.memoryMb) },
+        eventLoopDelayMs: end.eventLoopDelayMs,
+        mostSockets: most((s) => s.sockets.sockets),
+        mostBufferedBytes: most((s) => s.sockets.bufferedBytes),
+        mostDatabaseConnections: most((s) => s.connections.open),
+        mostWaitingForDatabase: most((s) => s.connections.waiting),
+      };
+    },
+  };
+}
+
 export function percentile(sorted: number[], p: number): number {
   return (
     sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)] ?? Number.NaN

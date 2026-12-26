@@ -4,6 +4,9 @@
  *
  * Delay is measured from the timestamp the database gives a ball just before it is committed to
  * its arrival on each socket, after correcting for the difference between the two clocks.
+ *
+ * With an admin's token in ADMIN_TOKEN, the report also says how the server coped: memory, event
+ * loop delay, database waits and the longest time between balls.
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Listener } from './lib/probe.ts';
@@ -19,6 +22,7 @@ import {
   round,
   saveReport,
   saveText,
+  watchServer,
 } from './lib/probe.ts';
 
 const LIMIT_MS = 1000;
@@ -39,6 +43,7 @@ const clientCount = Number(options.clients);
 const ballCount = Number(options.balls);
 
 const clock = await calibrateClock(base);
+const server = watchServer(base, process.env.ADMIN_TOKEN);
 const startedAt = new Date();
 const head = await readHead(base, match);
 const clients = range(1, clientCount).map(() => openListener(base, match, head));
@@ -54,6 +59,7 @@ const finished = (client: Listener) => client.arrivals.has(to) || client.closedE
 while (!clients.every(finished) && Date.now() < deadline) await sleep(250);
 // Leave time for a late repeat, which would be a fault.
 await sleep(1000);
+const serverHealth = await server.finish();
 for (const client of clients) client.stop();
 const finishedAt = new Date();
 
@@ -131,6 +137,7 @@ const report = {
   },
   clock: { offsetMs: round(clock.offsetMs), uncertaintyMs: round(clock.uncertaintyMs) },
   longestGapBetweenBallsMs: Math.max(...gaps),
+  server: serverHealth,
   missing: missing.slice(0, 50),
 };
 console.log(JSON.stringify(report, null, 2));
