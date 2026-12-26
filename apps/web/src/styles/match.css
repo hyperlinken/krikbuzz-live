@@ -141,6 +141,10 @@
 }
 
 .stale button {
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
