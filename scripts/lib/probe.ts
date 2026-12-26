@@ -175,7 +175,8 @@ export function describeRun(base: string) {
   let modified = false;
   try {
     commit = git('rev-parse', '--short', 'HEAD');
-    modified = git('status', '--porcelain') !== '';
+    // Notes and saved reports do not change what is being tested.
+    modified = git('status', '--porcelain', '--', '.', ':!docs', ':!*.md') !== '';
   } catch {}
   const { hostname } = new URL(base);
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
