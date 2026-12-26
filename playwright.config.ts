@@ -21,7 +21,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'phone', testMatch: /phone|offline|layout/, use: phone },
+    { name: 'phone', testMatch: /phone|offline|layout|voice/, use: phone },
     {
       name: 'desktop',
       testMatch: /desktop/,
