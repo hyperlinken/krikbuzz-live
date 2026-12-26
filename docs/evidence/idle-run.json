@@ -1,0 +1,26 @@
+{
+  "test": "a ball at least every three seconds while nobody is watching",
+  "verdict": "pass",
+  "target": "http://localhost:3000",
+  "scope": "this machine only, no public network in between",
+  "commit": "8a574aa",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "win32",
+    "node": "v25.5.0"
+  },
+  "startedAt": "2026-12-26T17:48:22.520Z",
+  "finishedAt": "2026-12-26T17:51:22.727Z",
+  "match": "demo",
+  "minutes": 3,
+  "connectedFans": {
+    "before": 0,
+    "after": 0
+  },
+  "balls": {
+    "from": 2492,
+    "to": 2567,
+    "bowled": 75
+  },
+  "longestGapMs": 2407
+}

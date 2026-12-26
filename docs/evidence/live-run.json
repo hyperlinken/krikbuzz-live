@@ -1,0 +1,64 @@
+{
+  "test": "every ball to every connected fan within one second",
+  "verdict": "pass",
+  "target": "http://localhost:3000",
+  "scope": "this machine only, no public network in between",
+  "commit": "8a574aa",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "win32",
+    "node": "v25.5.0"
+  },
+  "startedAt": "2026-12-26T17:51:23.150Z",
+  "finishedAt": "2026-12-26T17:55:26.374Z",
+  "match": "demo",
+  "clients": 50,
+  "balls": {
+    "from": 2570,
+    "to": 2669,
+    "count": 100,
+    "storedInRange": 100
+  },
+  "receipts": {
+    "expected": 5000,
+    "received": 5000,
+    "missing": 0,
+    "duplicates": 0,
+    "outOfOrder": 0,
+    "disconnected": 0,
+    "lateAtOrOver1000Ms": 0
+  },
+  "delayMs": {
+    "min": 1.2,
+    "p50": 3,
+    "p95": 4.5,
+    "p99": 5.8,
+    "max": 6.7,
+    "worstClient": 50,
+    "worstSeq": 2666
+  },
+  "clock": {
+    "offsetMs": 2.6,
+    "uncertaintyMs": 0.5
+  },
+  "longestGapBetweenBallsMs": 2426,
+  "server": {
+    "samples": 50,
+    "failedSamples": 0,
+    "memoryMb": {
+      "start": 117,
+      "end": 129,
+      "max": 129
+    },
+    "eventLoopDelayMs": {
+      "p50": 13.93,
+      "p99": 23.1,
+      "max": 52.46
+    },
+    "mostSockets": 54,
+    "mostBufferedBytes": 0,
+    "mostDatabaseConnections": 4,
+    "mostWaitingForDatabase": 0
+  },
+  "missing": []
+}

@@ -1,0 +1,169 @@
+{
+  "test": "a returning fan gets every missed ball, in order, before live ones",
+  "verdict": "pass",
+  "target": "http://localhost:3000",
+  "scope": "this machine only, no public network in between",
+  "commit": "8a574aa",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "win32",
+    "node": "v25.5.0"
+  },
+  "startedAt": "2026-12-26T17:51:23.053Z",
+  "finishedAt": "2026-12-26T17:51:46.811Z",
+  "match": "demo",
+  "secondsAway": 12,
+  "slowestCatchUpMs": 6.9,
+  "fans": [
+    {
+      "fan": 1,
+      "leftAfter": 2569,
+      "missed": 5,
+      "replayed": [
+        2570,
+        2571,
+        2572,
+        2573,
+        2574
+      ],
+      "firstLive": 2575,
+      "catchUpMs": 6.3,
+      "complete": true
+    },
+    {
+      "fan": 2,
+      "leftAfter": 2570,
+      "missed": 5,
+      "replayed": [
+        2571,
+        2572,
+        2573,
+        2574,
+        2575
+      ],
+      "firstLive": 2576,
+      "catchUpMs": 6.9,
+      "complete": true
+    },
+    {
+      "fan": 3,
+      "leftAfter": 2571,
+      "missed": 5,
+      "replayed": [
+        2572,
+        2573,
+        2574,
+        2575,
+        2576
+      ],
+      "firstLive": 2577,
+      "catchUpMs": 2,
+      "complete": true
+    },
+    {
+      "fan": 4,
+      "leftAfter": 2572,
+      "missed": 5,
+      "replayed": [
+        2573,
+        2574,
+        2575,
+        2576,
+        2577
+      ],
+      "firstLive": 2578,
+      "catchUpMs": 2.7,
+      "complete": true
+    },
+    {
+      "fan": 5,
+      "leftAfter": 2569,
+      "missed": 5,
+      "replayed": [
+        2570,
+        2571,
+        2572,
+        2573,
+        2574
+      ],
+      "firstLive": 2575,
+      "catchUpMs": 5.7,
+      "complete": true
+    },
+    {
+      "fan": 6,
+      "leftAfter": 2570,
+      "missed": 5,
+      "replayed": [
+        2571,
+        2572,
+        2573,
+        2574,
+        2575
+      ],
+      "firstLive": 2576,
+      "catchUpMs": 5.9,
+      "complete": true
+    },
+    {
+      "fan": 7,
+      "leftAfter": 2571,
+      "missed": 5,
+      "replayed": [
+        2572,
+        2573,
+        2574,
+        2575,
+        2576
+      ],
+      "firstLive": 2577,
+      "catchUpMs": 2.9,
+      "complete": true
+    },
+    {
+      "fan": 8,
+      "leftAfter": 2572,
+      "missed": 5,
+      "replayed": [
+        2573,
+        2574,
+        2575,
+        2576,
+        2577
+      ],
+      "firstLive": 2578,
+      "catchUpMs": 2.3,
+      "complete": true
+    },
+    {
+      "fan": 9,
+      "leftAfter": 2569,
+      "missed": 5,
+      "replayed": [
+        2570,
+        2571,
+        2572,
+        2573,
+        2574
+      ],
+      "firstLive": 2575,
+      "catchUpMs": 4.7,
+      "complete": true
+    },
+    {
+      "fan": 10,
+      "leftAfter": 2570,
+      "missed": 5,
+      "replayed": [
+        2571,
+        2572,
+        2573,
+        2574,
+        2575
+      ],
+      "firstLive": 2576,
+      "catchUpMs": 2.6,
+      "complete": true
+    }
+  ]
+}

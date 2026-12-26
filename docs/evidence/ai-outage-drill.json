@@ -1,0 +1,40 @@
+{
+  "test": "balls keep their pace while the AI provider is silent for 15 seconds",
+  "verdict": "pass",
+  "target": "a server process started by this script",
+  "scope": "this machine only, no public network in between",
+  "commit": "8a574aa",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "win32",
+    "node": "v25.5.0"
+  },
+  "provider": "a stand-in used only by tests, not a real model",
+  "startedAt": "2026-12-26T17:48:24.621Z",
+  "ballIntervalMs": 1200,
+  "fans": {
+    "count": 50,
+    "withEveryBallOnceInOrder": 50,
+    "withOneLinePerBall": 50
+  },
+  "balls": {
+    "from": 2,
+    "to": 22,
+    "bowledDuringTheSilence": 13
+  },
+  "longestGapBetweenBallsMs": 1207,
+  "delayMs": {
+    "whileAnswering": {
+      "p50": 2.5,
+      "max": 7.9
+    },
+    "whileSilent": {
+      "p50": 2.7,
+      "max": 6.6
+    }
+  },
+  "commentary": {
+    "ballsWithALine": 21,
+    "allFilledInWithinMs": 9435
+  }
+}

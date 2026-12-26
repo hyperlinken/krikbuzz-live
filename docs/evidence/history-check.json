@@ -1,0 +1,44 @@
+{
+  "test": "36000 stored balls read back complete, with a small first view",
+  "verdict": "pass",
+  "target": "a server process started by this script",
+  "scope": "this machine only, no public network in between",
+  "commit": "8a574aa",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "win32",
+    "node": "v25.5.0"
+  },
+  "startedAt": "2026-12-26T17:49:04.425Z",
+  "written": {
+    "balls": 36000,
+    "completeGames": 146,
+    "seconds": 82.4,
+    "databaseMb": 28.2
+  },
+  "scoresThatDisagreeWithARecount": 0,
+  "firstView": {
+    "ms": 20.7,
+    "kb": 50.9,
+    "balls": 60
+  },
+  "last250": {
+    "ms": 7.6,
+    "kb": 183.2
+  },
+  "everythingOverHttp": {
+    "ms": 687.1,
+    "mb": 26.3,
+    "balls": 36001,
+    "withoutAGap": true
+  },
+  "everythingOverOneSocket": {
+    "ms": 1400.6,
+    "balls": 36003,
+    "withoutAGapIntoLive": true
+  },
+  "othersMeanwhile": {
+    "fans": 20,
+    "slowestLiveBallMs": 19.3
+  }
+}
