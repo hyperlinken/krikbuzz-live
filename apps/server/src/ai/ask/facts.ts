@@ -14,6 +14,8 @@ export interface Moment {
   innings: InningsNumber;
   phase: MatchPhase;
   teams: Team[];
+  /** The side that batted in the first innings, once a ball has been bowled. */
+  battingFirst: string | null;
 }
 
 export async function pinMoment(db: Queryable, matchId: string, atSeq?: number): Promise<Moment> {
@@ -23,11 +25,14 @@ export async function pinMoment(db: Queryable, matchId: string, atSeq?: number):
     innings: InningsNumber | null;
     phase: MatchPhase | null;
     teams: Team[];
+    batting_first: string | null;
   }>(
-    `SELECT COALESCE(b.seq, 0) AS seq, c.cycle_id, b.innings, b.phase, c.teams
+    `SELECT COALESCE(b.seq, 0) AS seq, c.cycle_id, b.innings, b.phase, c.teams,
+            i.batting_team AS batting_first
      FROM matches m
      LEFT JOIN balls b ON b.match_id = m.id AND b.seq = LEAST($2, m.last_seq)
      JOIN cycles c ON c.match_id = m.id AND c.cycle_id = COALESCE(b.cycle_id, m.active_cycle)
+     LEFT JOIN innings i ON i.match_id = m.id AND i.cycle_id = b.cycle_id AND i.innings = 1
      WHERE m.id = $1`,
     [matchId, atSeq ?? Number.MAX_SAFE_INTEGER],
   );
@@ -40,6 +45,7 @@ export async function pinMoment(db: Queryable, matchId: string, atSeq?: number):
     innings: row.innings ?? 1,
     phase: row.phase ?? 'live',
     teams: row.teams,
+    battingFirst: row.batting_first,
   };
 }
 
@@ -55,52 +61,69 @@ const scope = (moment: Moment, innings: InningsNumber | null = null) => [
 const NAME = (column: string) =>
   `(SELECT names ->> ${column} FROM cycles WHERE match_id = $1 AND cycle_id = $2)`;
 
+/** Everyone level on the highest figure, so that a tie is reported as a tie. */
+export function leaders<Row>(rows: Row[], figure: (row: Row) => number) {
+  const best = Math.max(0, ...rows.map(figure));
+  return { best, level: best === 0 ? [] : rows.filter((row) => figure(row) === best) };
+}
+
 export interface BatterFact {
   name: string;
   runs: number;
-  balls: number;
+  fours: number;
+  sixes: number;
 }
 
-/** Runs off the bat for each batter who has faced a ball, highest first. */
-async function batterTotals(db: Queryable, moment: Moment, innings: InningsNumber | null) {
+/** What each batter who has faced a ball has made off the bat, highest first. */
+export async function batterTotals(db: Queryable, moment: Moment, innings: InningsNumber | null) {
   const { rows } = await db.query<BatterFact>(
     `SELECT ${NAME('striker_id')} AS name, SUM(bat_runs)::int AS runs,
-            COUNT(*) FILTER (WHERE kind <> 'wide')::int AS balls
+            COUNT(*) FILTER (WHERE bat_runs = 4)::int AS fours,
+            COUNT(*) FILTER (WHERE bat_runs = 6)::int AS sixes
      FROM balls WHERE ${SCOPE} GROUP BY striker_id ORDER BY runs DESC, name`,
     scope(moment, innings),
   );
   return rows;
 }
 
-/** Everyone level on the highest score, so a tie is reported as a tie. */
-export async function topScorers(db: Queryable, moment: Moment, innings: InningsNumber | null) {
-  const totals = await batterTotals(db, moment, innings);
-  const best = totals[0]?.runs ?? 0;
-  return best === 0 ? [] : totals.filter((batter) => batter.runs === best);
-}
-
+/** One player's game with the bat and with the ball. */
 export interface PlayerFact {
+  batted: boolean;
   runs: number;
   balls: number;
-  batted: boolean;
+  fours: number;
+  sixes: number;
   bowledBy: string | null;
+  /** Legal balls bowled, or null for a player who has not bowled. */
+  legalBalls: number | null;
+  wickets: number;
+  conceded: number;
+  extras: number;
 }
 
-export async function playerRuns(
+export async function playerCard(
   db: Queryable,
   moment: Moment,
   playerId: string,
 ): Promise<PlayerFact> {
   const { rows } = await db.query<PlayerFact>(
-    `SELECT COALESCE(SUM(bat_runs) FILTER (WHERE striker_id = $5), 0)::int AS runs,
-            COUNT(*) FILTER (WHERE striker_id = $5 AND kind <> 'wide')::int AS balls,
-            COALESCE(bool_or($5 IN (striker_id, non_striker_id)
+    `SELECT COALESCE(bool_or($5 IN (striker_id, non_striker_id)
               OR next_striker_id = $5 OR next_non_striker_id = $5), false) AS batted,
-            MAX(${NAME('bowler_id')}) FILTER (WHERE wicket AND striker_id = $5) AS "bowledBy"
+            COALESCE(SUM(bat_runs) FILTER (WHERE striker_id = $5), 0)::int AS runs,
+            COUNT(*) FILTER (WHERE striker_id = $5 AND kind <> 'wide')::int AS balls,
+            COUNT(*) FILTER (WHERE striker_id = $5 AND bat_runs = 4)::int AS fours,
+            COUNT(*) FILTER (WHERE striker_id = $5 AND bat_runs = 6)::int AS sixes,
+            MAX(${NAME('bowler_id')}) FILTER (WHERE wicket AND striker_id = $5) AS "bowledBy",
+            (SUM(legal::int) FILTER (WHERE bowler_id = $5))::int AS "legalBalls",
+            COUNT(*) FILTER (WHERE bowler_id = $5 AND wicket)::int AS wickets,
+            COALESCE(SUM(bat_runs + extra_runs) FILTER (WHERE bowler_id = $5), 0)::int AS conceded,
+            COALESCE(SUM(extra_runs) FILTER (WHERE bowler_id = $5), 0)::int AS extras
      FROM balls WHERE ${SCOPE}`,
     [...scope(moment), playerId],
   );
-  return rows[0] ?? { runs: 0, balls: 0, batted: false, bowledBy: null };
+  const [card] = rows;
+  if (!card) throw new Error('An aggregate always returns a row');
+  return card;
 }
 
 export interface ScoreFact {
@@ -155,6 +178,7 @@ export async function scoreAt(
 export interface OverFact {
   innings: InningsNumber;
   over: number;
+  bowler: string;
   runs: number;
   wickets: number;
   closed: boolean;
@@ -163,12 +187,13 @@ export interface OverFact {
 export async function overTotals(
   db: Queryable,
   moment: Moment,
-  innings: InningsNumber,
+  innings: InningsNumber | null,
 ): Promise<OverFact[]> {
   const { rows } = await db.query<OverFact>(
-    `SELECT innings, over_no AS over, SUM(bat_runs + extra_runs)::int AS runs,
+    `SELECT innings, over_no AS over, MAX(${NAME('bowler_id')}) AS bowler,
+            SUM(bat_runs + extra_runs)::int AS runs,
             COUNT(*) FILTER (WHERE wicket)::int AS wickets, bool_or(over_closed) AS closed
-     FROM balls WHERE ${SCOPE} GROUP BY innings, over_no ORDER BY over_no`,
+     FROM balls WHERE ${SCOPE} GROUP BY innings, over_no ORDER BY innings, over_no`,
     scope(moment, innings),
   );
   return rows;
@@ -222,17 +247,31 @@ export async function tallies(
   return rows[0] ?? { fours: 0, sixes: 0, wides: 0, noBalls: 0, extras: 0 };
 }
 
-/** The two batters in the middle after the pinned ball, striker first. */
-export async function batters(db: Queryable, moment: Moment): Promise<BatterFact[]> {
-  const { rows } = await db.query<{ striker: string | null; other: string | null }>(
-    `SELECT ${NAME('next_striker_id')} AS striker, ${NAME('next_non_striker_id')} AS other
-     FROM balls WHERE ${SCOPE} ORDER BY seq DESC LIMIT 1`,
+export interface MiddleFact {
+  striker: string | null;
+  strikerRuns: number;
+  nonStriker: string | null;
+  nonStrikerRuns: number;
+  /** Whoever bowled the pinned ball, and whether that finished their over. */
+  bowler: string;
+  over: number;
+  overClosed: boolean;
+}
+
+/** Who is in the middle after the pinned ball. */
+export async function middle(db: Queryable, moment: Moment): Promise<MiddleFact | null> {
+  const runs = (column: string) =>
+    `(SELECT COALESCE(SUM(bat_runs), 0)::int FROM balls
+      WHERE ${SCOPE} AND striker_id = last.${column})`;
+  const { rows } = await db.query<MiddleFact>(
+    `SELECT ${NAME('next_striker_id')} AS striker, ${runs('next_striker_id')} AS "strikerRuns",
+            ${NAME('next_non_striker_id')} AS "nonStriker",
+            ${runs('next_non_striker_id')} AS "nonStrikerRuns",
+            ${NAME('bowler_id')} AS bowler, over_no AS over, over_closed AS "overClosed"
+     FROM (SELECT * FROM balls WHERE ${SCOPE} ORDER BY seq DESC LIMIT 1) last`,
     scope(moment, moment.innings),
   );
-  const totals = await batterTotals(db, moment, moment.innings);
-  return [rows[0]?.striker, rows[0]?.other]
-    .filter((name) => name !== null && name !== undefined)
-    .map((name) => totals.find((batter) => batter.name === name) ?? { name, runs: 0, balls: 0 });
+  return rows[0] ?? null;
 }
 
 /** The latest finished game as of the moment. */

@@ -52,7 +52,7 @@ const QUESTIONS: Array<[RegExp, Record<string, unknown>]> = [
   [/chase/i, { intent: 'CHASE' }],
   [/last wicket/i, { intent: 'LAST_WICKET' }],
   [/top scorer|highest scoring|leading/i, { intent: 'TOP_SCORER' }],
-  [/how many (?:runs|has) .*\bdev\b/i, { intent: 'PLAYER_RUNS', player: 'Dev' }],
+  [/how many (?:runs|has) .*\bdev\b/i, { intent: 'PLAYER', player: 'Dev' }],
   [/score/i, { intent: 'SCORE' }],
 ];
 
@@ -80,6 +80,7 @@ const wellBehaved: Record<Task, Handler> = {
         innings: 0,
         over: 0,
         player: 'none',
+        team: 'none',
         boundary: 'none',
         ...reading,
       },

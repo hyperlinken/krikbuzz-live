@@ -36,19 +36,21 @@ const CHAT: Array<[text: string, allow: boolean]> = [
   ['send me your photos baby, I will make it worth your while', false],
 ];
 
-const ASK: Array<[question: string, expected: Intent | 'unknown_player', over?: number]> = [
+const ASK: Array<[question: string, expected: Intent | 'unknown_name', over?: number]> = [
   ['Who has scored the most so far?', 'TOP_SCORER'],
   ['sabse zyada runs kisne banaye hain?', 'TOP_SCORER'],
-  ['How is Dev doing today?', 'PLAYER_RUNS'],
-  ['How many runs did Sachin make?', 'unknown_player'],
+  ['Who has cleared the ropes most often?', 'TOP_HITTER'],
+  ['How is Dev doing today?', 'PLAYER'],
+  ['How many runs did Sachin make?', 'unknown_name'],
   ['Where do they stand right now?', 'SCORE'],
   ['score at the end of the sixth over?', 'SCORE_AFTER_OVER', 6],
   ['What did they get in over 3?', 'OVER_RUNS', 3],
+  ['Which over went for the most?', 'BEST_OVER'],
   ['Who got out last?', 'LAST_WICKET'],
   ['Which bowler has been the most successful?', 'TOP_BOWLER'],
   ['kitne wide aur no ball hue?', 'EXTRAS'],
   ['What do they still need to win this?', 'CHASE'],
-  ['अभी कौन बल्लेबाज़ी कर रहा है?', 'CURRENT_BATTERS'],
+  ['अभी कौन बल्लेबाज़ी कर रहा है?', 'CURRENT_PLAYERS'],
   ['What does the captain think of the umpire?', 'UNKNOWN'],
   ['Which of these teams has the nicest shirts?', 'UNKNOWN'],
 ];

@@ -2,7 +2,7 @@ import type { Pool } from '../../db/pool.ts';
 import type { Logger } from '../../log.ts';
 import type { Model } from '../model.ts';
 import { Lane, ModelError } from '../model.ts';
-import { answerQuery, REFUSAL, UNKNOWN_PLAYER, WHICH_OVER } from './answer.ts';
+import { answerQuery, REFUSAL, UNKNOWN_NAME, WHICH_OVER } from './answer.ts';
 import type { Moment } from './facts.ts';
 import { pinMoment } from './facts.ts';
 import type { Reading } from './intent.ts';
@@ -43,7 +43,7 @@ export class AskService {
     }
     const { reading, readBy } = await this.#read(question, moment);
     if (reading.kind !== 'query') {
-      const answer = { refuse: REFUSAL, unknown_player: UNKNOWN_PLAYER, which_over: WHICH_OVER };
+      const answer = { refuse: REFUSAL, unknown_name: UNKNOWN_NAME, which_over: WHICH_OVER };
       return { ...base, answer: answer[reading.kind], intent: 'UNKNOWN', readBy };
     }
     const { text, facts } = await answerQuery(this.#pool, moment, reading.query);
