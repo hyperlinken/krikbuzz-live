@@ -1,0 +1,48 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A real-time cricket match centre: ordered live balls, gap-free replay, predictions, moderated chat and grounded AI.",
+  "packageManager": "pnpm@9.9.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "db:up": "node scripts/local-db.ts up",
+    "db:down": "node scripts/local-db.ts down",
+    "db:migrate": "node apps/server/src/cli/migrate.ts",
+    "db:seed": "node apps/server/src/cli/seed.ts",
+    "admin:create": "node apps/server/src/cli/create-admin.ts",
+    "build": "pnpm --filter @krikbuzz/web build",
+    "start": "node apps/server/src/main.ts",
+    "worker": "node apps/server/src/worker.ts",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "node scripts/typecheck.ts",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "check:ai": "node scripts/check-ai.ts",
+    "test:live": "node scripts/live-probe.ts",
+    "test:replay": "node scripts/replay-probe.ts",
+    "test:replicas": "node scripts/replica-drill.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@krikbuzz/contracts": "workspace:*",
+    "@krikbuzz/cricket": "workspace:*",
+    "@krikbuzz/server": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/ws": "8.18.2",
+    "embedded-postgres": "18.7.0-beta.19",
+    "pg": "8.23.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "ws": "8.23.4"
+  }
+}
