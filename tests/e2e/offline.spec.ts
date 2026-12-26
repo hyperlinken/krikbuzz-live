@@ -60,13 +60,21 @@ test('the scorecard opens with no network, then catches up without a gap', async
 });
 
 test('a first visit without a network says so and offers a retry', async ({ page, context }) => {
-  // The page arrives, but the match does not.
-  await page.route('**/api/**', (route) => route.abort());
+  // The page arrives, but the match does not. The page also keeps trying by itself, so once the
+  // network is back its replies are held until the button has been pressed.
+  let isDown = true;
+  const { promise: pressed, resolve: press } = Promise.withResolvers<void>();
+  await page.route('**/api/**', async (route) => {
+    if (isDown) return route.abort();
+    await pressed;
+    await route.continue();
+  });
   await page.goto('/');
   await expect(page.getByText(/cannot reach the match/)).toBeVisible();
   await expect(page.locator('.score')).toHaveCount(0);
-  await page.unroute('**/api/**');
+  isDown = false;
   await page.getByRole('button', { name: 'Try again' }).click();
+  press();
   await expect(page.getByText('Live demo')).toBeVisible();
   await context.close();
 });

@@ -32,15 +32,16 @@ test('a guest picks, signs in, and the same pick is locked, scored and ranked', 
   await card.getByRole('radio', { name: '6–10' }).check();
   await card.getByRole('button', { name: 'Lock in 6–10' }).click();
   await signUp(page, 'Pick Fan');
-  const receipt = card.getByText(/6–10 runs locked in/);
+  // The card moves on with the match, so a pick made just in time may already be the over in play.
+  const accepted = card.getByText(/6–10 runs locked in|You picked 6–10|Your 6–10 earned/);
   const changed = card.getByText(/has started. Please pick again/);
-  await expect(receipt.or(changed)).toBeVisible();
+  await expect(accepted.or(changed).first()).toBeVisible();
   if (await changed.isVisible()) {
     // The over began during sign-up. The old choice must not have moved to the next one.
     await expect(card.getByRole('radio', { checked: true })).toHaveCount(0);
     await card.getByRole('radio', { name: '6–10' }).check();
     await card.getByRole('button', { name: 'Lock in 6–10' }).click();
-    await expect(receipt).toBeVisible();
+    await expect(accepted.first()).toBeVisible();
   }
 
   const result = card.getByText(/^Over \d+ went for/);
