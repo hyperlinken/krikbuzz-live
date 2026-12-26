@@ -60,6 +60,12 @@ describe('lines that fit the ball are published with the recorded names', () => 
       'Wow, what a four from {striker} off {bowler}!',
       'Wow, what a four from Dev off Noor!',
     ],
+    // A real model wrote this one, and an earlier rule refused it.
+    [
+      'noBallFour',
+      '{bowler} concedes a no-ball, {striker} smashes a four',
+      'Noor concedes a no-ball, Dev smashes a four.',
+    ],
     // Left-out articles are put back.
     ['single', '{striker} takes single off {bowler}.', 'Dev takes a single off Noor.'],
     ['freeHitSix', 'Six for {striker} on free hit!', 'Six for Dev on the free hit!'],
@@ -111,6 +117,7 @@ describe('lines that say anything else are refused', () => {
       'noBallFour',
       '{bowler} oversteps and hits a no-ball four.',
     ],
+    ['the bowler scoring after a no-ball', 'noBallFour', 'No-ball, and {bowler} smashes a four.'],
     ['an unknown placeholder', 'dot', '{fielder} stays quiet, no run.'],
     ['two lines', 'dot', 'No run for {striker}.\nWhat a ball.'],
     ['markup', 'dot', '<b>No run</b> for {striker}.'],

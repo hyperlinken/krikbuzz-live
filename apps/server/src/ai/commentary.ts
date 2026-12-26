@@ -49,7 +49,7 @@ interface OutcomeRules {
 
 /** In a scoring line the striker acts and the bowler is only ever "off", "from" or "by". */
 const BOWLER_SCORES =
-  /(?<!\b(?:off|from|by|to|of|for|and) )\{bowler\}(?!['’]s| oversteps[,.!]?(?: and| but| as)?(?: (?:a |the )?no-ball[^{]*)? \{striker\})|\boff \{striker\}|\b(?:from|by) \{striker\}(?! off \{bowler\})/;
+  /(?<!\b(?:off|from|by|to|of|for) )\{bowler\}(?!['’]s| oversteps[,.!]?(?: and| but| as)?(?: (?:a |the )?no-ball[^{]*)? \{striker\}| (?:concedes|gives|gives away|delivers|sends) (?:a |the )no-ball\b)|\boff \{striker\}|\b(?:from|by) \{striker\}(?! off \{bowler\})/;
 const WRONG_WICKET =
   /\{bowler\} (?:is|departs|walks|goes|falls|has to go|gone|out)|\{striker\} (?:strikes|hits|knocks|breaks|bowls|gets|takes|picks|finds|makes|claims|castles|rattles|dismisses|beats)|by \{striker\}/;
 
