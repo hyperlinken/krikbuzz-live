@@ -52,20 +52,20 @@ Logins for the live site will be listed here once it is online.
 
 ## Feature status
 
-| Feature                                | Status                | Notes                                                                     |
-| -------------------------------------- | --------------------- | ------------------------------------------------------------------------- |
-| M1 Accounts, fan and admin roles       | Done                  | Checked on the server for every request                                   |
-| M2 Live feed and scoreboard            | Done                  | 36,000 balls recounted without a wrong score                              |
-| M3 Every ball to every fan within 1 s  | Done                  | Measured with 50 fans on one laptop, not over the internet yet            |
-| M4 Predictions and live ranks          | Done                  | 10, 3 or 0 points, one pick per fan per over                              |
-| M5 Chat with rate limit and moderation | Done, needs an AI key | Tested with a stand-in for the AI, not with a real model yet              |
-| M6 AI commentary and Ask the match     | Done, needs an AI key | The same. Without a key, Ask follows fixed rules                          |
-| M7 Phone layout, states, accessibility | Done                  | 18 browser tests, including keyboard use and an automatic checker         |
-| G1 Two instances with Redis            | Done                  | Tested with a stand-in for Redis                                          |
-| G2 Innings summary, three highlights   | Done, needs an AI key | Without a key, the server writes the highlights and does not mark them AI |
-| Bonus: scorecard works offline         | Done                  | Installable, and catches up when the network is back                      |
-| Bonus: voice questions                 | Done                  | In browsers with speech recognition. Not tried with a real microphone     |
-| Bonus: push notifications for wickets  | Not built             | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)       |
+| Feature                                | Status                | Notes                                                                                                               |
+| -------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| M1 Accounts, fan and admin roles       | Done                  | Checked on the server for every request                                                                             |
+| M2 Live feed and scoreboard            | Done                  | 36,000 balls recounted without a wrong score                                                                        |
+| M3 Every ball to every fan within 1 s  | Done                  | Measured with 50 fans on one laptop, not over the internet yet                                                      |
+| M4 Predictions and live ranks          | Done                  | 10, 3 or 0 points, one pick per fan per over                                                                        |
+| M5 Chat with rate limit and moderation | Done, needs an AI key | Tested with a stand-in for the AI, not with a real model yet                                                        |
+| M6 AI commentary and Ask the match     | Done, needs an AI key | The same. Without a key, Ask follows fixed rules                                                                    |
+| M7 Phone layout, states, accessibility | Done                  | 18 browser tests, including keyboard use and an automatic checker                                                   |
+| G1 Two instances with Redis            | Done                  | Tested with a real Redis in [GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) |
+| G2 Innings summary, three highlights   | Done, needs an AI key | Without a key, the server writes the highlights and does not mark them AI                                           |
+| Bonus: scorecard works offline         | Done                  | Installable, and catches up when the network is back                                                                |
+| Bonus: voice questions                 | Done                  | In browsers with speech recognition. Not tried with a real microphone                                               |
+| Bonus: push notifications for wickets  | Not built             | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)                                                 |
 
 ## How it works
 
@@ -247,8 +247,7 @@ measured. [More on this](ARCHITECTURE.md#what-breaks-first-at-100000-fans).
 - **Not online yet.** Everything was measured on one laptop, with at most 50 fans and no real network.
 - **No real AI provider has been called.** There was no key, so tests use a stand-in that speaks the same
   protocol. Run `pnpm check:ai` before trusting a model with chat.
-- **Not run at all so far:** real Redis, the Docker image, the compose file, the Render blueprint and the
-  CI workflow.
+- **Not tried yet:** a public host, and the Render blueprint.
 - **Chat needs AI.** Without a working provider it refuses ordinary messages.
 - **Voice questions** use the browser's own speech service, which some browsers do not have. They were
   tested with a stand-in, not with a real microphone.

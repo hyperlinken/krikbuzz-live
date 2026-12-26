@@ -1,7 +1,6 @@
 # Putting it online
 
-**Not done yet.** The files below are written, but no host has run them, and there was no Docker on the
-machine they were written on. Expect to fix a detail or two the first time.
+**Not done yet.** The Docker setup has been [built and started](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) on GitHub's machines. No public host has run it.
 
 ## What the host has to offer
 
@@ -9,6 +8,15 @@ machine they were written on. Expect to fix a detail or two the first time.
 - WebSockets on the same address as the site, over HTTPS.
 - PostgreSQL that is not deleted after a trial.
 - A place near your fans. Singapore or Mumbai for India.
+
+## Why not Vercel
+
+Vercel runs code when a request comes in and pauses it afterwards. On its free plan, as of December 2026:
+
+- Every WebSocket is cut after 5 minutes. Phones would reconnect and catch up, but the interruption stays.
+- The match would stop whenever nobody is watching. Vercel's background process, still in beta, could keep it
+  going, but its monthly allowance is used up after about 17 days.
+- An open page uses up the free allowance even when idle. Once that is gone, the site goes offline.
 
 ## Option A: Railway, from $5 a month
 

@@ -1,0 +1,130 @@
+{
+  "test": "two replicas keep every fan complete through a Redis outage and two replica deaths",
+  "verdict": "pass",
+  "target": "two server processes started by this script",
+  "scope": "this machine only, no public network in between",
+  "commit": "858300c",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "linux",
+    "node": "v24.24.0"
+  },
+  "redis": "a real server",
+  "startedAt": "2026-12-26T18:16:44.205Z",
+  "finishedAt": "2026-12-26T18:17:20.934Z",
+  "ballIntervalMs": 1200,
+  "balls": {
+    "from": 2,
+    "to": 31
+  },
+  "fans": {
+    "count": 50,
+    "moved": 75,
+    "withEveryBallOnceInOrder": 50
+  },
+  "longestGapBetweenBallsMs": 1350,
+  "phases": [
+    {
+      "phase": "both replicas and Redis up",
+      "balls": {
+        "from": 2,
+        "to": 9
+      },
+      "receipts": {
+        "expected": 400,
+        "received": 400
+      },
+      "late": 0,
+      "delayMs": {
+        "replica 1": {
+          "p50": 2.8,
+          "max": 4.7
+        },
+        "replica 2": {
+          "p50": 6.1,
+          "max": 8.6
+        }
+      }
+    },
+    {
+      "phase": "Redis down",
+      "balls": {
+        "from": 10,
+        "to": 17
+      },
+      "receipts": {
+        "expected": 400,
+        "received": 400
+      },
+      "late": 0,
+      "delayMs": {
+        "replica 1": {
+          "p50": 2.8,
+          "max": 4.7
+        },
+        "replica 2": {
+          "p50": 146.1,
+          "max": 248
+        }
+      }
+    },
+    {
+      "phase": "Redis back",
+      "balls": {
+        "from": 18,
+        "to": 21
+      },
+      "receipts": {
+        "expected": 200,
+        "received": 200
+      },
+      "late": 0,
+      "delayMs": {
+        "replica 1": {
+          "p50": 2.2,
+          "max": 3.4
+        },
+        "replica 2": {
+          "p50": 5.4,
+          "max": 97.3
+        }
+      }
+    },
+    {
+      "phase": "replica 1 killed, its fans moved to replica 2",
+      "balls": {
+        "from": 22,
+        "to": 26
+      },
+      "receipts": {
+        "expected": 250,
+        "received": 250
+      },
+      "late": 0,
+      "delayMs": {
+        "replica 2": {
+          "p50": 3.4,
+          "max": 4.9
+        }
+      }
+    },
+    {
+      "phase": "replica 2 killed, everyone moved to a new replica 1",
+      "balls": {
+        "from": 27,
+        "to": 31
+      },
+      "receipts": {
+        "expected": 250,
+        "received": 250
+      },
+      "late": 0,
+      "delayMs": {
+        "replica 1": {
+          "p50": 3.4,
+          "max": 6.3
+        }
+      }
+    }
+  ]
+}

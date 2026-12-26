@@ -2,9 +2,12 @@
 
 What has been checked, how, and what is still open, as of 26 December 2026.
 
-**Pass** means that the command ran and showed what the row says. Everything ran on one Windows laptop
+**Pass** means that the command ran and showed what the row says. The checks below ran on one Windows laptop
 with Node 25.5 and PostgreSQL 18. Nothing has been tested over the internet, and no real AI provider has
 been called yet. Tests that need one use a stand-in that speaks the same protocol.
+
+[GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) then ran all the tests on Linux with Node 24, with a real Redis. It also built the
+Docker image and started the whole Docker setup: two app instances, Redis, PostgreSQL and HTTPS. All of it passed.
 
 ## The brief, point by point
 
@@ -19,7 +22,7 @@ been called yet. Tests that need one use a stand-in that speaks the same protoco
 | M5 Chat               | **pass** with a stand-in, **not run** with real AI      | `chat.test.ts`                                      | The 6th message in 10 seconds gets 429, also across two instances. Abuse gets 422 and reaches nobody           |
 | M6 AI                 | **pass** with a stand-in, **not run** with real AI      | `ask.test.ts`, `worker.test.ts`, `pnpm test:outage` | One line for every ball, even when a worker dies. Answers match the stored balls, or Ask refuses               |
 | M7 The site           | **pass**                                                | `pnpm test:e2e`                                     | 18 browser tests, phone and desktop. Usable by keyboard alone. No errors from the axe checker                  |
-| G1 Two instances      | **pass** with a stand-in, **not run** with real Redis   | `pnpm test:replicas`                                | 50 of 50 fans got every ball once and in order while Redis went away and both instances were killed in turn    |
+| G1 Two instances      | **pass**, also with a real Redis                        | `pnpm test:replicas`                                | 50 of 50 fans got every ball once and in order while Redis went away and both instances were killed in turn    |
 | G2 Summaries          | **pass** with a stand-in, **not run** with real AI      | `worker.test.ts`, `summary.test.ts`                 | Three different highlights for each innings, with figures from the stored balls                                |
 | Bonus: offline        | **pass**                                                | `offline.spec.ts`                                   | With the network off the page still opens with the scorecard, then catches up without a gap                    |
 | Bonus: voice          | **pass** with a stand-in, **not run** with a microphone | `voice.spec.ts`                                     | The spoken question waits in the box until the fan sends it. The answer is read aloud                          |
@@ -33,16 +36,16 @@ numbers. The 300-ball run was done on `3d20237`, before the last fix to the repl
 `8a574aa`. After them, one label on the page changed (`fb98465`), and manual balls got a lower limit.
 
 <!-- MEASUREMENTS -->
-| What                                                     | Result                                                                                                                           | Report                                                                              |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| 50 fans, 100 balls                                       | 5,000 of 5,000 arrived. Half within 3.0 ms, 99% within 5.8 ms, the slowest after 6.7 ms. 0 missing, 0 repeated, 0 out of order   | [live-run](evidence/live-run.json), [every receipt](evidence/live-run-receipts.csv) |
-| 50 fans, 300 balls, into the next game (earlier version) | 15,000 of 15,000 arrived, the slowest after 16 ms. The server used 108 MB at most, and nothing waited for a database connection  | [soak-run](evidence/soak-run.json), [every receipt](evidence/soak-run-receipts.csv) |
-| Time between balls in those two runs                     | 2.53 s at most. The brief allows 3 s                                                                                             | the same reports                                                                    |
-| 10 fans gone for 12 seconds                              | Each missed 5 balls and got them all, in order, before the next live one. The slowest had them after 6.9 ms                      | [replay-run](evidence/replay-run.json)                                              |
-| Nobody connected for 3 minutes                           | 75 balls, 2.41 s between them at most                                                                                            | [idle-run](evidence/idle-run.json)                                                  |
-| A day of balls (36,000)                                  | The first view is 51 kB and takes 21 ms. The whole history is 26 MB and takes 0.69 s. Stored: 28 MB                              | [history-check](evidence/history-check.json)                                        |
-| AI provider silent for 15 seconds                        | 50 of 50 fans got every ball, 1.21 s apart at most, with one due every 1.20 s. Afterwards every ball got its AI line within 10 s | [ai-outage-drill](evidence/ai-outage-drill.json)                                    |
-| Redis down, then two instances killed                    | No ball lost. Without Redis the slowest one took 258 ms to reach a fan                                                           | [replica-drill](evidence/replica-drill.json)                                        |
+| What                                                     | Result                                                                                                                           | Report                                                                                                    |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 50 fans, 100 balls                                       | 5,000 of 5,000 arrived. Half within 3.0 ms, 99% within 5.8 ms, the slowest after 6.7 ms. 0 missing, 0 repeated, 0 out of order   | [live-run](evidence/live-run.json), [every receipt](evidence/live-run-receipts.csv)                       |
+| 50 fans, 300 balls, into the next game (earlier version) | 15,000 of 15,000 arrived, the slowest after 16 ms. The server used 108 MB at most, and nothing waited for a database connection  | [soak-run](evidence/soak-run.json), [every receipt](evidence/soak-run-receipts.csv)                       |
+| Time between balls in those two runs                     | 2.53 s at most. The brief allows 3 s                                                                                             | the same reports                                                                                          |
+| 10 fans gone for 12 seconds                              | Each missed 5 balls and got them all, in order, before the next live one. The slowest had them after 6.9 ms                      | [replay-run](evidence/replay-run.json)                                                                    |
+| Nobody connected for 3 minutes                           | 75 balls, 2.41 s between them at most                                                                                            | [idle-run](evidence/idle-run.json)                                                                        |
+| A day of balls (36,000)                                  | The first view is 51 kB and takes 21 ms. The whole history is 26 MB and takes 0.69 s. Stored: 28 MB                              | [history-check](evidence/history-check.json)                                                              |
+| AI provider silent for 15 seconds                        | 50 of 50 fans got every ball, 1.21 s apart at most, with one due every 1.20 s. Afterwards every ball got its AI line within 10 s | [ai-outage-drill](evidence/ai-outage-drill.json)                                                          |
+| Redis down, then two instances killed                    | No ball lost. Without Redis the slowest one took 258 ms to reach a fan                                                           | [replica-drill](evidence/replica-drill.json), [with a real Redis](evidence/replica-drill-real-redis.json) |
 <!-- /MEASUREMENTS -->
 
 ## Still to check
@@ -51,8 +54,7 @@ These need something that was not available here. Nothing below has been tried.
 
 - [ ] **The live address.** `pnpm test:live`, `pnpm test:replay` and `pnpm test:idle` with `--base`.
 - [ ] **A real AI provider.** `pnpm check:ai`. Then one friendly message, one insult and one question by hand.
-- [ ] **Real Redis.** `pnpm test:replicas --redis redis://...`
-- [ ] **The hosting files.** Docker image, compose file, Render blueprint and CI workflow.
+- [ ] **The Render blueprint**, if Render becomes the host.
 - [ ] **A real phone**, with flight mode on and a question asked by voice.
 
 **Next step:** choose a host and an AI provider, then follow [deploy.md](deploy.md).
