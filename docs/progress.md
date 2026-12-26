@@ -4,7 +4,7 @@ What has been checked, how, and what is still open, as of 27 December 2026.
 
 **Pass** means that the command ran and showed what the row says. Rows marked "live site" were measured
 against <https://krikbuzz-live-ebon-nine.vercel.app> from a laptop in India. The others ran on that laptop, with
-Node 25.5 and PostgreSQL 18. No real AI provider has been called yet. Tests that need one use a stand-in that speaks the same protocol.
+Node 25.5 and PostgreSQL 18. Automated tests use a stand-in for the AI that speaks the same protocol. Real models on Groq were checked separately on 27 December 2026.
 
 [GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) then ran all the tests on Linux with Node 24, with a real Redis. It also built the
 Docker image and started the whole Docker setup: two app instances, Redis, PostgreSQL and HTTPS. All of it passed.
@@ -59,11 +59,13 @@ were done on `8a574aa`, before the changes for Vercel. All the tests were run ag
 
 These need something that was not available here. Nothing below has been tried.
 
-- [ ] **A real AI provider.** `pnpm check:ai`. Then one friendly message, one insult and one question by hand.
+- [x] **A real AI provider.** Chat 12 of 12 with each of three models, Ask 28 of 28, and on the live site a friendly message, an insult and six questions.
+- [ ] **AI commentary, measured again.** The commentary model's daily quota ran out before the final prompt could get a full check. Its last full check had 18 of 33 lines usable at the first try. Refused lines are asked for again.
+- [ ] **50 fans with AI on.** The 50-fan run on the live site was made before AI was switched on.
 - [ ] **Railway and the Render blueprint**, if the live site moves to a host that does not sleep.
 - [ ] **A real phone**, with flight mode on and a question asked by voice.
 
-**Next step:** add an AI key to the live site and check it there.
+**Next step:** `pnpm check:ai --only commentary` with fresh quota, then the 50-fan run again.
 
 ## Problems found while testing
 

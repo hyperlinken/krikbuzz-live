@@ -62,20 +62,20 @@ pnpm admin:create --email you@example.com --name "Your name"
 
 ## Feature status
 
-| Feature                                | Status                | Notes                                                                                                               |
-| -------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| M1 Accounts, fan and admin roles       | Done                  | Checked on the server for every request                                                                             |
-| M2 Live feed and scoreboard            | Done                  | 36,000 balls recounted without a wrong score                                                                        |
-| M3 Every ball to every fan within 1 s  | Done                  | 50 fans on the live site, 5,000 deliveries, none lost or late                                                       |
-| M4 Predictions and live ranks          | Done                  | 10, 3 or 0 points, one pick per fan per over                                                                        |
-| M5 Chat with rate limit and moderation | Done, needs an AI key | Tested with a stand-in for the AI, not with a real model yet                                                        |
-| M6 AI commentary and Ask the match     | Done, needs an AI key | The same. Without a key, Ask follows fixed rules                                                                    |
-| M7 Phone layout, states, accessibility | Done                  | 18 browser tests, including keyboard use and an automatic checker                                                   |
-| G1 Two instances with Redis            | Done                  | Tested with a real Redis in [GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) |
-| G2 Innings summary, three highlights   | Done, needs an AI key | Without a key, the server writes the highlights and does not mark them AI                                           |
-| Bonus: scorecard works offline         | Done                  | Installable, and catches up when the network is back                                                                |
-| Bonus: voice questions                 | Done                  | In browsers with speech recognition. Not tried with a real microphone                                               |
-| Bonus: push notifications for wickets  | Not built             | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)                                                 |
+| Feature                                | Status                        | Notes                                                                                                                                           |
+| -------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Accounts, fan and admin roles       | Done                          | Checked on the server for every request                                                                                                         |
+| M2 Live feed and scoreboard            | Done                          | 36,000 balls recounted without a wrong score                                                                                                    |
+| M3 Every ball to every fan within 1 s  | Done                          | 50 fans on the live site, 5,000 deliveries, none lost or late                                                                                   |
+| M4 Predictions and live ranks          | Done                          | 10, 3 or 0 points, one pick per fan per over                                                                                                    |
+| M5 Chat with rate limit and moderation | Done                          | With real models: each of the three got 12 of 12 test messages right. On the live site a friendly message was posted and an insult refused      |
+| M6 AI commentary and Ask the match     | Done, limited by a free quota | With real models: 28 of 28 test questions read correctly. AI lines run out after about 50 minutes of watching a day, see [limits](#known-limitations) |
+| M7 Phone layout, states, accessibility | Done                          | 18 browser tests, including keyboard use and an automatic checker                                                                               |
+| G1 Two instances with Redis            | Done                          | Tested with a real Redis in [GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740)                             |
+| G2 Innings summary, three highlights   | Done                          | A real model wrote 3 usable summaries of 3. Without one, the server writes the highlights and does not mark them AI                             |
+| Bonus: scorecard works offline         | Done                          | Installable, and catches up when the network is back                                                                                            |
+| Bonus: voice questions                 | Done                          | In browsers with speech recognition. Not tried with a real microphone                                                                           |
+| Bonus: push notifications for wickets  | Not built                     | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)                                                                             |
 
 ## How it works
 
@@ -163,13 +163,13 @@ This is about AI used to build the project. What the app itself does with AI is 
 documents on 26 and 27 December 2026. It worked from the brief, a build plan and a file of test vectors. Its commits
 carry a `Co-Authored-By` line.
 
-| Part                       | What the AI did                                        | How the result was checked                                                                     |
-| -------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| Rules, database, live feed | Wrote the rules engine, the tables, the hub and replay | The supplied test vectors, 36,000 balls recounted, 50 fans, drills that kill a server          |
-| Accounts, picks, chat      | Wrote the API and its limits                           | Tests on a real PostgreSQL, such as 20 picks sent at once and a pick that races the first ball |
-| AI features                | Wrote the prompts and the checks on what comes back    | A stand-in provider that also answers wrongly, slowly or not at all. No real model yet         |
-| The site                   | Wrote the pages, the styles and the offline part       | 18 browser tests, an accessibility checker, screenshots at several sizes                       |
-| Documents                  | Wrote them, with figures taken from the saved reports  | Every step of this README followed in a fresh copy                                             |
+| Part                       | What the AI did                                        | How the result was checked                                                                                                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rules, database, live feed | Wrote the rules engine, the tables, the hub and replay | The supplied test vectors, 36,000 balls recounted, 50 fans, drills that kill a server                                                                                                                                                                                              |
+| Accounts, picks, chat      | Wrote the API and its limits                           | Tests on a real PostgreSQL, such as 20 picks sent at once and a pick that races the first ball                                                                                                                                                                                     |
+| AI features                | Wrote the prompts and the checks on what comes back    | A stand-in that also answers wrongly, slowly or not at all, then real models on Groq. The first real check failed: 14 of 16 questions and 20 of 33 commentary lines ([report](docs/evidence/ai-provider-first-run.json)). Prompts, word lists and rules were changed because of it |
+| The site                   | Wrote the pages, the styles and the offline part       | 18 browser tests, an accessibility checker, screenshots at several sizes                                                                                                                                                                                                           |
+| Documents                  | Wrote them, with figures taken from the saved reports  | Every step of this README followed in a fresh copy                                                                                                                                                                                                                                 |
 
 What it got wrong on the way, and how that came out:
 
@@ -277,8 +277,10 @@ measured. [More on this](ARCHITECTURE.md#what-breaks-first-at-100000-fans).
 - **Connections are renewed every 4.5 minutes** on the live site, because the host cuts them at 5. The page does this
   unnoticed. Your own client has to reconnect with its last `seq`.
 - **Measured with 50 fans at most**, all from one place.
-- **No real AI provider has been called.** There was no key, so tests use a stand-in that speaks the same
-  protocol. Run `pnpm check:ai` before trusting a model with chat.
+- **The free AI quota is small.** Groq allows this key 100 requests a day for each model. Chat has its own
+  model and two spares, and refuses messages with 503 once all three are used up. Ask then follows fixed
+  rules. Commentary makes two requests a minute while somebody watches, so it lasts about 50 minutes a day;
+  after that most balls keep their factual line, marked "Score feed".
 - **Not tried yet:** Railway and the Render blueprint.
 - **Chat needs AI.** Without a working provider it refuses ordinary messages.
 - **Voice questions** use the browser's own speech service, which some browsers do not have. They were
