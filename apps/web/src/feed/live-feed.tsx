@@ -57,9 +57,7 @@ const BallRow = memo(function BallRow(props: {
             <SourceTag source="ai" /> {ball.commentary.text}
           </p>
         ) : (
-          <p className="ball-line ball-detail">
-            {ball.bowler} to {ball.striker} · ball #{ball.seq}
-          </p>
+          <p className="ball-line ball-detail">Score feed · ball #{ball.seq}</p>
         )}
       </div>
     </li>

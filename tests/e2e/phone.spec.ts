@@ -17,11 +17,18 @@ test('the score is live, and matches the stored balls', async ({ page, request }
   expect(matching.length).toBeGreaterThan(0);
 });
 
-test('every ball gets a line, and lines from the model say so', async ({ page }) => {
+test('every ball gets a line that says whether the model wrote it', async ({ page }) => {
   await page.goto('/');
-  const row = page.locator('.ball').filter({ has: page.locator('.tag-ai') });
-  await expect(row.first()).toBeVisible();
-  await expect(row.first().locator('.ball-line')).toHaveText(/^AI \S.+/);
+  await expect(page.locator('.tag-ai').first()).toBeVisible();
+  // The newest ball has the score feed's line until the model's line arrives.
+  await expect(page.locator('.ball-detail').first()).toHaveText(/^Score feed · ball #\d+$/);
+  const lines = await page
+    .locator('.ball')
+    .evaluateAll((balls) => balls.map((ball) => ball.querySelector('.ball-line')?.textContent));
+  expect(lines.length).toBeGreaterThan(0);
+  expect(lines.filter((line) => !/^(AI \S.+|Score feed · ball #\d+)$/.test(line ?? ''))).toEqual(
+    [],
+  );
 });
 
 test('a guest picks, signs in, and the same pick is locked, scored and ranked', async ({
