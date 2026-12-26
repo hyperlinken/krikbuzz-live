@@ -1,0 +1,32 @@
+{
+  "verdict": "pass",
+  "target": "https://krikbuzz-live-ebon-nine.vercel.app",
+  "scope": "over the public network",
+  "commit": "6f48dac",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "win32",
+    "node": "v25.5.0"
+  },
+  "startedAt": "2026-12-26T18:53:07.495Z",
+  "stoppedAtBall": 360,
+  "secondsUntilItStopped": 1,
+  "transactionsLeftOpen": 0,
+  "nextVisitor": {
+    "connectedMs": 545.3,
+    "firstBallMs": 556.1,
+    "balls": [
+      361,
+      362,
+      363,
+      364,
+      365,
+      366,
+      367,
+      368,
+      369,
+      370
+    ],
+    "sameGameNoGap": true
+  }
+}

@@ -100,12 +100,12 @@ Leave `since` out to get live balls only.
 Everything except `ball` is sent only to clients that have caught up. The others can read it over
 HTTP after `sync`.
 
-| Close code | Meaning                                                                        |
-| ---------- | ------------------------------------------------------------------------------ |
-| 1012       | The server is restarting. Reconnect with the last `seq` you applied            |
-| 1013       | This connection fell too far behind. Reconnect with the last `seq` you applied |
+| Close code | Meaning                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| 1012       | The server is restarting. Reconnect with the last `seq` you applied                                      |
+| 1013       | This connection fell too far behind. Reconnect with the last `seq` you applied                           |
 | 4000       | This connection has reached its age limit, where the host has one. Reconnect at once with the last `seq` |
-| 4409       | Follows `reset`. Forget the saved position and load the match again            |
+| 4409       | Follows `reset`. Forget the saved position and load the match again                                      |
 
 ## Errors
 

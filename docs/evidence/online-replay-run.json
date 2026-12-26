@@ -1,0 +1,169 @@
+{
+  "test": "a returning fan gets every missed ball, in order, before live ones",
+  "verdict": "pass",
+  "target": "https://krikbuzz-live-ebon-nine.vercel.app",
+  "scope": "over the public network",
+  "commit": "6f48dac",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "win32",
+    "node": "v25.5.0"
+  },
+  "startedAt": "2026-12-26T18:53:47.406Z",
+  "finishedAt": "2026-12-26T18:54:10.892Z",
+  "match": "demo",
+  "secondsAway": 12,
+  "slowestCatchUpMs": 1186.6,
+  "fans": [
+    {
+      "fan": 1,
+      "leftAfter": 371,
+      "missed": 5,
+      "replayed": [
+        372,
+        373,
+        374,
+        375,
+        376
+      ],
+      "firstLive": 377,
+      "catchUpMs": 285.2,
+      "complete": true
+    },
+    {
+      "fan": 2,
+      "leftAfter": 372,
+      "missed": 5,
+      "replayed": [
+        373,
+        374,
+        375,
+        376,
+        377
+      ],
+      "firstLive": 378,
+      "catchUpMs": 476.3,
+      "complete": true
+    },
+    {
+      "fan": 3,
+      "leftAfter": 373,
+      "missed": 5,
+      "replayed": [
+        374,
+        375,
+        376,
+        377,
+        378
+      ],
+      "firstLive": 379,
+      "catchUpMs": 427.8,
+      "complete": true
+    },
+    {
+      "fan": 4,
+      "leftAfter": 374,
+      "missed": 5,
+      "replayed": [
+        375,
+        376,
+        377,
+        378,
+        379
+      ],
+      "firstLive": 380,
+      "catchUpMs": 628,
+      "complete": true
+    },
+    {
+      "fan": 5,
+      "leftAfter": 371,
+      "missed": 5,
+      "replayed": [
+        372,
+        373,
+        374,
+        375,
+        376
+      ],
+      "firstLive": 377,
+      "catchUpMs": 473.1,
+      "complete": true
+    },
+    {
+      "fan": 6,
+      "leftAfter": 372,
+      "missed": 5,
+      "replayed": [
+        373,
+        374,
+        375,
+        376,
+        377
+      ],
+      "firstLive": 378,
+      "catchUpMs": 985.2,
+      "complete": true
+    },
+    {
+      "fan": 7,
+      "leftAfter": 373,
+      "missed": 5,
+      "replayed": [
+        374,
+        375,
+        376,
+        377,
+        378
+      ],
+      "firstLive": 379,
+      "catchUpMs": 981.2,
+      "complete": true
+    },
+    {
+      "fan": 8,
+      "leftAfter": 374,
+      "missed": 5,
+      "replayed": [
+        375,
+        376,
+        377,
+        378,
+        379
+      ],
+      "firstLive": 380,
+      "catchUpMs": 1116.8,
+      "complete": true
+    },
+    {
+      "fan": 9,
+      "leftAfter": 371,
+      "missed": 5,
+      "replayed": [
+        372,
+        373,
+        374,
+        375,
+        376
+      ],
+      "firstLive": 377,
+      "catchUpMs": 404,
+      "complete": true
+    },
+    {
+      "fan": 10,
+      "leftAfter": 372,
+      "missed": 5,
+      "replayed": [
+        373,
+        374,
+        375,
+        376,
+        377
+      ],
+      "firstLive": 378,
+      "catchUpMs": 1186.6,
+      "complete": true
+    }
+  ]
+}

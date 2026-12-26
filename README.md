@@ -1,10 +1,13 @@
 # Krikbuzz Live
 
-A live cricket match centre for phones. A simulated match bowls a ball every 2.4 seconds, day and night,
-and every fan watching gets every ball. A fan who loses signal catches up without missing one. Fans can
+A live cricket match centre for phones. A simulated match bowls a ball every 2.4 seconds, and every fan
+watching gets every ball. A fan who loses signal catches up without missing one. Fans can
 predict each over, chat, and ask questions that are answered from the stored balls.
 
-**Live link:** not deployed yet. [docs/deploy.md](docs/deploy.md) has the steps.
+**Live link:** <https://krikbuzz-live-ebon-nine.vercel.app>
+
+It runs on free plans. When nobody is watching, the match pauses, and it goes on from the next ball as soon as
+someone opens the page. [Why, and how to run it without pauses](docs/deploy.md).
 
 | Phone                                                                                                                                 | Desktop                                                                                                            |
 | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -40,15 +43,22 @@ Use this for the offline scorecard, which only works in the built app.
 
 ## Test logins
 
+For the live site:
+
+| Role  | Email                       | Password               |
+| ----- | --------------------------- | ---------------------- |
+| Fan   | `fan@krikbuzz.example`      | `fan-vm766q-bmjegy`    |
+| Admin | `reviewer@krikbuzz.example` | `review-ktjt3b-hzcq3b` |
+
+The admin login is made for reviewers and is public on purpose. Besides what a fan can do, an admin can only
+bowl the next ball early, up to 120 in 10 minutes, and read the server's statistics.
+
 Watching needs no login, and **Sign in** creates a fan account with any email and a password of 8 or more
-characters. An admin is made with a command on the server, never through the site:
+characters. An admin is made with a command, never through the site:
 
 ```sh
 pnpm admin:create --email you@example.com --name "Your name"
 ```
-
-Besides what a fan can do, an admin can only bowl the next ball early and read the server's statistics.
-Logins for the live site will be listed here once it is online.
 
 ## Feature status
 
@@ -56,7 +66,7 @@ Logins for the live site will be listed here once it is online.
 | -------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | M1 Accounts, fan and admin roles       | Done                  | Checked on the server for every request                                                                             |
 | M2 Live feed and scoreboard            | Done                  | 36,000 balls recounted without a wrong score                                                                        |
-| M3 Every ball to every fan within 1 s  | Done                  | Measured with 50 fans on one laptop, not over the internet yet                                                      |
+| M3 Every ball to every fan within 1 s  | Done                  | 50 fans on the live site, 5,000 deliveries, none lost or late                                                       |
 | M4 Predictions and live ranks          | Done                  | 10, 3 or 0 points, one pick per fan per over                                                                        |
 | M5 Chat with rate limit and moderation | Done, needs an AI key | Tested with a stand-in for the AI, not with a real model yet                                                        |
 | M6 AI commentary and Ask the match     | Done, needs an AI key | The same. Without a key, Ask follows fixed rules                                                                    |
@@ -150,7 +160,7 @@ marked "AI" unless a model wrote it.
 This is about AI used to build the project. What the app itself does with AI is described above.
 
 [Claude Code](https://claude.com/claude-code), running Claude Opus 5.6, wrote the code, the tests and these
-documents on 26 December 2026. It worked from the brief, a build plan and a file of test vectors. Its commits
+documents on 26 and 27 December 2026. It worked from the brief, a build plan and a file of test vectors. Its commits
 carry a `Co-Authored-By` line.
 
 | Part                       | What the AI did                                        | How the result was checked                                                                     |
@@ -167,6 +177,8 @@ What it got wrong on the way, and how that came out:
   showed it, and Ask now uses every name in a question or refuses (`4c5b0c1`).
 - Returning fans each cost a database query for the newest old balls. Reading the code again showed it, and
   the test that should have caught it was extended (`638566d`).
+- The first version on Vercel turned some fans away when 50 came at once, because every server copy opened its
+  own database connections. The load test showed it, and they share a pooler now (`3655078`).
 - Two browser tests and one measuring script were wrong while the app was right (`b7ce09a`, `418b46b`).
 
 ## Tests
@@ -179,18 +191,29 @@ What it got wrong on the way, and how that came out:
 | `pnpm test:live`        | 50 fans on a running server: does every ball reach every fan within a second?                 |
 | `pnpm test:replay`      | 10 fans who drop out and come back: is anything missing or out of order?                      |
 | `pnpm test:idle`        | Does the match go on when nobody is watching?                                                 |
+| `pnpm test:pause`       | On a host that sleeps: does the match stop cleanly and go on with the next ball?              |
 | `pnpm test:replicas`    | Two instances, while Redis goes away and one of them crashes                                  |
 | `pnpm test:outage`      | An AI provider that stops answering for 15 seconds                                            |
 | `pnpm test:history`     | A day of balls: is it all still there, and is the first view still small?                     |
 | `pnpm check:ai`         | The AI provider you configured                                                                |
 
 `test:live`, `test:replay` and `test:idle` take `--base https://your-host` to test a deployed site.
+`test:pause` is for a host that sleeps, like the live one.
 
 <!-- RESULTS -->
-418 unit and integration tests and 18 browser tests pass. The measurements below come from one
-Windows laptop, with the server and the fans on the same machine. None of this has run over the internet yet.
 
-| Question                                         | Result                                                                              |
+435 unit and integration tests and 18 browser tests pass. These were measured on the live site, over the internet, from
+one laptop in India:
+
+| Question                                         | Result on the live site                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------- |
+| Does every ball reach every fan within a second? | Yes. 50 fans, 100 balls, 5,000 deliveries. The slowest took 461 ms          |
+| Does a returning fan get every missed ball?      | Yes. 10 fans were gone for 12 seconds and got all 5 balls each, in order    |
+| Does the match go on with nobody watching?       | No, it pauses. The next fan got the next ball of the same game after 0.56 s |
+
+And these on the laptop itself, where the server never sleeps:
+
+| Question                                         | Result on one laptop                                                                |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | Does every ball reach every fan within a second? | Yes. 50 fans, 100 balls, 5,000 deliveries. The slowest took 6.7 ms                  |
 | Does a returning fan get every missed ball?      | Yes. 10 fans were gone for 12 seconds and got all 5 balls each, in order            |
@@ -207,32 +230,35 @@ brief point by point.
 Set them in `.env` or in the environment. Only `DATABASE_URL` is always needed, and `pnpm dev` provides
 that one by itself.
 
-| Name                   | Default                 | Meaning                                                                          |
-| ---------------------- | ----------------------- | -------------------------------------------------------------------------------- |
-| `DATABASE_URL`         |                         | PostgreSQL address. Use a direct connection, not a transaction pooler            |
-| `NODE_ENV`             | `development`           | `production` turns on HTTPS-only cookies and requires `PUBLIC_ORIGIN`            |
-| `PUBLIC_ORIGIN`        |                         | The address fans use. Render provides it                                         |
-| `HOST`, `PORT`         | `0.0.0.0`, `3000`       | Where the server listens                                                         |
-| `TRUST_PROXY`          | `0`                     | How many proxies are in front, so that each fan gets their own rate limit        |
-| `WS_ALLOWED_ORIGINS`   |                         | Other sites whose pages may open the socket, separated by commas                 |
-| `WS_MAX_CONNECTIONS`   | `5000`                  | Sockets one instance accepts                                                     |
-| `REDIS_URL`            |                         | Only useful with two or more instances                                           |
-| `BALL_INTERVAL_MS`     | `2400`                  | Time between balls, 3000 at most                                                 |
-| `SIMULATOR_ENABLED`    | `true`                  | `false` for an instance that should not bowl                                     |
-| `WORKER_INLINE`        | `true`                  | `false` if you run `pnpm worker` separately                                      |
-| `RUN_MIGRATIONS`       | `true`                  | `false` if you run `pnpm db:migrate` yourself                                    |
-| `DATABASE_POOL_SIZE`   | `10`                    | Connections for the API. The feed uses 4 more and the worker 3                   |
-| `AI_PROVIDER`          | `none`                  | `gemini`, `groq`, `openrouter` or `custom`                                       |
-| `AI_API_KEY`           |                         | The key for it                                                                   |
-| `AI_MODEL`             |                         | One model, or several separated by commas that are tried in that order           |
-| `AI_MODEL_COMMENTARY`  | same as `AI_MODEL`      | A separate model for commentary, so that it does not use up the quota chat needs |
-| `AI_BASE_URL`          |                         | For `custom`: the address of an OpenAI-compatible API                            |
-| `AI_REASONING_EFFORT`  | depends on the provider | Passed on to the model                                                           |
-| `AI_TIMEOUT_MS`        | `4000`                  | How long a fan waits for moderation or for a question to be understood           |
-| `AI_COMMENTARY_ALWAYS` | `true`                  | `false` writes lines only while someone is watching                              |
-| `AI_COMMENTARY_RPM`    | `10`                    | Commentary requests per minute. Each one covers all balls since the last         |
-| `AI_COMMENTARY_BATCH`  | `12`                    | The most balls in one request                                                    |
-| `LOG_LEVEL`            | `info`                  | `debug`, `info`, `warn`, `error`, `fatal` or `silent`                            |
+| Name                   | Default                 | Meaning                                                                           |
+| ---------------------- | ----------------------- | --------------------------------------------------------------------------------- |
+| `DATABASE_URL`         |                         | PostgreSQL address. A direct connection, unless `DATABASE_POOLED` is `true`       |
+| `DATABASE_POOLED`      | `false`                 | `true` if the address is a transaction pooler. Needs `RUN_MIGRATIONS=false`       |
+| `NODE_ENV`             | `development`           | `production` turns on HTTPS-only cookies and requires `PUBLIC_ORIGIN`             |
+| `PUBLIC_ORIGIN`        |                         | The address fans use. Render and Vercel provide it                                |
+| `HOST`, `PORT`         | `0.0.0.0`, `3000`       | Where the server listens                                                          |
+| `TRUST_PROXY`          | `0`                     | How many proxies are in front, so that each fan gets their own rate limit         |
+| `WS_ALLOWED_ORIGINS`   |                         | Other sites whose pages may open the socket, separated by commas                  |
+| `WS_MAX_CONNECTIONS`   | `5000`                  | Sockets one instance accepts                                                      |
+| `WS_MAX_AGE_SECONDS`   | `0`                     | Asks each fan to reconnect after this long, for hosts that cut long connections   |
+| `IDLE_PAUSE_MINUTES`   | `0`                     | Pages nobody has touched for this long disconnect until someone returns           |
+| `REDIS_URL`            |                         | Only useful with two or more instances                                            |
+| `BALL_INTERVAL_MS`     | `2400`                  | Time between balls, 3000 at most                                                  |
+| `SIMULATOR_ENABLED`    | `true`                  | `false` for an instance that should not bowl                                      |
+| `WORKER_INLINE`        | `true`                  | `false` if you run `pnpm worker` separately                                       |
+| `RUN_MIGRATIONS`       | `true`                  | `false` if you run `pnpm db:migrate` yourself                                     |
+| `DATABASE_POOL_SIZE`   | `10`                    | Connections for the API. The feed uses 4 more and the worker 3                    |
+| `AI_PROVIDER`          | `none`                  | `gemini`, `groq`, `openrouter` or `custom`                                        |
+| `AI_API_KEY`           |                         | The key for it                                                                    |
+| `AI_MODEL`             |                         | One model, or several separated by commas that are tried in that order            |
+| `AI_MODEL_COMMENTARY`  | same as `AI_MODEL`      | A separate model for commentary, so that it does not use up the quota chat needs  |
+| `AI_BASE_URL`          |                         | For `custom`: the address of an OpenAI-compatible API                             |
+| `AI_REASONING_EFFORT`  | depends on the provider | Passed on to the model                                                            |
+| `AI_TIMEOUT_MS`        | `4000`                  | How long a fan waits for moderation or for a question to be understood            |
+| `AI_COMMENTARY_ALWAYS` | `true`                  | `false` writes lines only while someone is watching                               |
+| `AI_COMMENTARY_RPM`    | `10`                    | Commentary requests per minute, all instances together. Each covers all new balls |
+| `AI_COMMENTARY_BATCH`  | `12`                    | The most balls in one request                                                     |
+| `LOG_LEVEL`            | `info`                  | `debug`, `info`, `warn`, `error`, `fatal` or `silent`                             |
 
 ## What breaks first at 100,000 fans
 
@@ -244,10 +270,16 @@ measured. [More on this](ARCHITECTURE.md#what-breaks-first-at-100000-fans).
 
 ## Known limitations
 
-- **Not online yet.** Everything was measured on one laptop, with at most 50 fans and no real network.
+- **The live match pauses when nobody is watching.** The brief asks for one that never stops. The free host
+  only runs code while someone is connected. On a host that keeps a process alive, the same code never pauses.
+- **The live site has a monthly allowance.** It covers about 180 hours with one server copy running, and a
+  crowd uses several. If it runs out, the host takes the site offline. Unused pages disconnect themselves to save it.
+- **Connections are renewed every 4.5 minutes** on the live site, because the host cuts them at 5. The page does this
+  unnoticed. Your own client has to reconnect with its last `seq`.
+- **Measured with 50 fans at most**, all from one place.
 - **No real AI provider has been called.** There was no key, so tests use a stand-in that speaks the same
   protocol. Run `pnpm check:ai` before trusting a model with chat.
-- **Not tried yet:** a public host, and the Render blueprint.
+- **Not tried yet:** Railway and the Render blueprint.
 - **Chat needs AI.** Without a working provider it refuses ordinary messages.
 - **Voice questions** use the browser's own speech service, which some browsers do not have. They were
   tested with a stand-in, not with a real microphone.

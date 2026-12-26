@@ -4,12 +4,12 @@ The live site runs on Vercel, with a free Neon database. It costs nothing, and i
 should know about: **the match pauses when nobody is watching.** Options B to D keep it going day and
 night. The same code runs on all of them.
 
-| Option              | Price, December 2026   | Match with nobody watching        | Tried                                                                                                  |
-| ------------------- | ---------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| A: Vercel and Neon  | Free                   | Pauses, then goes on where it was | Yes, this is the live site                                                                             |
-| B: Railway          | From $5 a month        | Goes on                           | No                                                                                                     |
-| C: Render           | About $15 a month      | Goes on                           | No                                                                                                     |
-| D: a Docker server  | Whatever the server is | Goes on                           | [On GitHub's machines](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) only     |
+| Option             | Price, December 2026   | Match with nobody watching        | Tried                                                                                              |
+| ------------------ | ---------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A: Vercel and Neon | Free                   | Pauses, then goes on where it was | Yes, this is the live site                                                                         |
+| B: Railway         | From $5 a month        | Goes on                           | No                                                                                                 |
+| C: Render          | About $15 a month      | Goes on                           | No                                                                                                 |
+| D: a Docker server | Whatever the server is | Goes on                           | [On GitHub's machines](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740) only |
 
 ## Option A: Vercel and Neon, free
 
@@ -28,11 +28,11 @@ another region, set `FUNCTION_REGION` for the build.
 
 What Vercel changes, and what the app does about it:
 
-| On Vercel                                      | What the app does                                                                                                           |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Code only runs while someone is connected      | The match pauses about a minute after the last visitor and continues from the next ball. Nothing is made up for the pause   |
-| Every connection is cut after 5 minutes        | The server ends it after 4.5 minutes, with code 4000. The page reconnects at once and no ball is lost                       |
-| A crowd is spread over dozens of server copies | They share the database through Neon's pooler. The row lock still lets only one of them bowl each ball                      |
+| On Vercel                                      | What the app does                                                                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Code only runs while someone is connected      | The match pauses about a minute after the last visitor and continues from the next ball. Nothing is made up for the pause    |
+| Every connection is cut after 5 minutes        | The server ends it after 4.5 minutes, with code 4000. The page reconnects at once and no ball is lost                        |
+| A crowd is spread over dozens of server copies | They share the database through Neon's pooler. The row lock still lets only one of them bowl each ball                       |
 | Open pages use up the free monthly allowance   | A page that nobody has touched for 30 minutes, or that has been hidden for a minute, disconnects until someone returns to it |
 
 The free allowance is 360 GB-hours a month. One server copy uses 2 of them per hour, so that is about 180

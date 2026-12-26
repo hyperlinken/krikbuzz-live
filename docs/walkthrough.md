@@ -68,4 +68,6 @@ over. I have measured 50 fans, and everything beyond that is an estimate.
 | Why does chat stop working without the AI?        | Posting nothing is better than posting something unchecked. Abuse gets a 422 either way                                                                    |
 | How do you make an admin?                         | With a command on the server. No web address can do it, and a `role` sent during sign-up is ignored                                                        |
 | Is the match rigged for tests?                    | No. Not even an admin can choose a ball. `simulate` only bowls the next one early                                                                          |
+| Why does the live match pause?                    | The free host only runs code while someone is connected. The deadline and the score are in the database, so the next visitor continues the same game       |
+| Why did 50 fans break the first live version?     | Vercel started over 20 copies, each with its own database connections. Now they share a pooler, and the row lock still lets one of them bowl               |
 | What did you leave out?                           | Push notifications, because no browser here could get a subscription to prove they work. Also catches, run-outs, byes and leg-byes: every wicket is bowled |
