@@ -8,6 +8,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { StoredBall } from '@krikbuzz/contracts';
 import { startStubProvider } from '../tests/helpers/provider.ts';
+import type { Listener } from './lib/probe.ts';
 import {
   calibrateClock,
   describeRun,
@@ -86,10 +87,13 @@ const longestGap = Math.max(
     .map((ball, i) => Date.parse(ball.occurredAt) - Date.parse(stored[i]?.occurredAt ?? '')),
 );
 const expected = String(range(head + 1, last));
-const inRange = (seqs: number[]) => seqs.filter((seq) => seq <= last);
-const complete = fans.filter((fan) => String(inRange(fan.order)) === expected).length;
+const complete = fans.filter(
+  (fan) => String(fan.order.filter((seq) => seq <= last)) === expected,
+).length;
+// A line can also arrive for a ball that was bowled just before the fans joined.
+const linesOf = (fan: Listener) => fan.lines.filter((seq) => seq > head && seq <= last);
 const oneLineEach = fans.filter(
-  (fan) => String(inRange(fan.lines).sort((a, b) => a - b)) === expected,
+  (fan) => String(linesOf(fan).sort((a, b) => a - b)) === expected,
 ).length;
 const withLine = stored.filter(hasLine).length;
 const passed =
