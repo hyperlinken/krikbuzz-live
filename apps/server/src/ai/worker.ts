@@ -40,7 +40,7 @@ export interface WorkerOptions {
   onEvents: (matchId: string) => void;
   /** Whether anyone would see a line written now. Always true unless quota is being saved. */
   isWanted: () => boolean;
-  /** Commentary requests allowed per minute. The batch grows to cover whatever that leaves. */
+  /** Commentary requests allowed per minute, by all workers together. The batch grows to cover whatever that leaves. */
   requestsPerMinute: number;
   batchSize: number;
   timeoutMs: number;
@@ -72,9 +72,8 @@ export class Worker {
   }
 
   start(): void {
-    const minGap = 60_000 / this.#options.requestsPerMinute;
     this.#loops ??= Promise.all([
-      this.#repeat(() => this.runCommentary(), minGap),
+      this.#repeat(() => this.runCommentary(), this.#commentaryGapMs()),
       this.#repeat(() => this.runSummary(), IDLE_MS),
       this.#repeat(async () => {
         await tidyTables(this.#options.pool);
@@ -86,6 +85,10 @@ export class Worker {
   async stop(): Promise<void> {
     this.#abort.abort();
     await this.#loops;
+  }
+
+  #commentaryGapMs(): number {
+    return 60_000 / this.#options.requestsPerMinute;
   }
 
   /** Runs `step` until stopped. It waits `gapMs` after work and polls gently when idle. */
@@ -111,7 +114,8 @@ export class Worker {
     const { pool, commentaryModel: model, log, batchSize, timeoutMs, onEvents } = this.#options;
     // Without a provider the jobs wait an hour, in case one is configured, and then expire.
     if (!model || !this.#options.isWanted() || Date.now() < this.#pausedUntil) return false;
-    const jobs = await claimJobs(pool, 'commentary', this.id, batchSize);
+    const gapMs = this.#commentaryGapMs();
+    const jobs = await claimJobs(pool, 'commentary', this.id, batchSize, gapMs);
     if (jobs.length === 0) return false;
     const byMatch = Map.groupBy(jobs, (job) => job.matchId);
     for (const [matchId, matchJobs] of byMatch) {

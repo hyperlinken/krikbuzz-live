@@ -13,18 +13,25 @@ export type JobKind = 'commentary' | 'summary';
 /** Long enough for one provider call and its save. A crashed worker's jobs return after this. */
 const LEASE_SECONDS = 45;
 export const MAX_ATTEMPTS = 6;
+/** The freshest jobs are claimed first, so the last claim is always among the newest rows. */
+const RECENT = 100;
 /** A line this late helps nobody. The ball keeps its factual description. */
 const EXPIRES_AFTER = "interval '1 hour'";
 
 /**
  * Leases due jobs, freshest ball first. This is one auto-committed statement, so no transaction
  * is open while the model is called, and SKIP LOCKED keeps two workers off the same job.
+ *
+ * Nothing is claimed within `gapMs` of the last claim by any worker. The provider counts requests
+ * for the whole key, however many instances share it. Two claims in the same instant can both
+ * pass, which a quota with a little room survives.
  */
 export async function claimJobs(
   db: Queryable,
   kind: JobKind,
   owner: string,
   limit: number,
+  gapMs = 0,
 ): Promise<Job[]> {
   const { rows } = await db.query<Job>(
     `UPDATE ai_jobs j
@@ -34,11 +41,16 @@ export async function claimJobs(
        SELECT id FROM ai_jobs
        WHERE kind = $1 AND status IN ('pending', 'leased') AND next_try_at <= now()
          AND (status = 'pending' OR lease_until < now())
+         AND NOT EXISTS (
+           SELECT 1 FROM (SELECT kind, lease_until FROM ai_jobs ORDER BY id DESC LIMIT ${RECENT}) r
+           WHERE r.kind = $1 AND r.lease_until > now() + ${LEASE_SECONDS} * interval '1 second'
+             - $4::float8 * interval '1 millisecond'
+         )
        ORDER BY seq DESC LIMIT $3 FOR UPDATE SKIP LOCKED
      ) due
      WHERE j.id = due.id
      RETURNING j.id, j.match_id AS "matchId", j.subject_key AS subject, j.seq, j.attempts`,
-    [kind, owner, limit],
+    [kind, owner, limit, gapMs],
   );
   return rows.sort((a, b) => a.seq - b.seq);
 }

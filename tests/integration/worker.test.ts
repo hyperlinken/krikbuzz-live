@@ -37,7 +37,12 @@ beforeEach(async () => {
 });
 
 const newWorker = (
-  options: { model?: Model | null; batchSize?: number; isWanted?: () => boolean } = {},
+  options: {
+    model?: Model | null;
+    batchSize?: number;
+    isWanted?: () => boolean;
+    requestsPerMinute?: number;
+  } = {},
 ) => {
   const chosen = options.model === undefined ? model : options.model;
   return new Worker({
@@ -47,7 +52,8 @@ const newWorker = (
     log: silent,
     onEvents: () => {},
     isWanted: options.isWanted ?? (() => true),
-    requestsPerMinute: 1000,
+    // By default a test never has to wait for its next request.
+    requestsPerMinute: options.requestsPerMinute ?? Number.POSITIVE_INFINITY,
     batchSize: options.batchSize ?? 20,
     timeoutMs: 400,
   });
@@ -161,6 +167,23 @@ describe('commentary', () => {
     watching = true;
     expect(await worker.runCommentary()).toBe(true);
     expect((await feed(matchId)).map((entry) => entry.commentary.source)).toEqual(['ai', 'ai']);
+  });
+
+  test('many instances together stay within the requests one key allows', async () => {
+    const matchId = await createMatch(server.pool);
+    const crowd = Array.from({ length: 12 }, () => newWorker({ requestsPerMinute: 120 }));
+    const runAll = async () => {
+      const ran: boolean[] = [];
+      for (const worker of crowd) ran.push(await worker.runCommentary());
+      return ran.filter(Boolean).length;
+    };
+    await bowl(server.pool, matchId, fixtureOutcomes.slice(0, 3));
+    expect(await runAll()).toBe(1);
+    await bowl(server.pool, matchId, fixtureOutcomes.slice(3, 6));
+    expect(await runAll()).toBe(0);
+    // Half a second is this key's share, and the next request covers all that has waited.
+    await expect.poll(runAll, { interval: 100 }).toBe(1);
+    expect((await jobs(matchId)).every((job) => job.status === 'done')).toBe(true);
   });
 
   test('when a worker dies mid-job another one finishes it, and there is still one line', async () => {
