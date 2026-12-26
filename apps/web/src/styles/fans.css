@@ -1,0 +1,417 @@
+/* Predictions, chat, ranks and Ask. */
+
+.predict {
+  display: grid;
+  gap: 12px;
+  margin: 14px var(--gutter);
+  padding: 16px;
+  border: 1px solid var(--mint-line);
+  border-radius: 18px;
+  background: var(--mint);
+}
+
+.predict h2 {
+  font-size: 1.1875rem;
+}
+
+.predict h2 span {
+  color: var(--soft);
+  font-weight: 500;
+}
+
+.predict form {
+  display: grid;
+  gap: 12px;
+}
+
+.buckets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.buckets label {
+  position: relative;
+  cursor: pointer;
+}
+
+.buckets input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.buckets span {
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  border: 1.5px solid var(--control);
+  border-radius: 12px;
+  background: var(--card);
+  font: 600 1.25rem / 1 var(--display);
+}
+
+.buckets label:hover span {
+  border-color: var(--teal);
+}
+
+.buckets input:checked + span {
+  border-color: var(--ink);
+  background: var(--lime);
+}
+
+.buckets input:focus-visible + span {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.buckets:disabled {
+  opacity: 0.55;
+}
+
+.buckets:disabled label {
+  cursor: not-allowed;
+}
+
+.receipt {
+  display: flex;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.receipt .icon {
+  margin-top: 2px;
+}
+
+.pick-line {
+  padding-top: 11px;
+  border-top: 1px solid var(--mint-line);
+  font-size: 0.875rem;
+}
+
+/* Chat and Ask fill the screen, with the text box always at the bottom */
+
+.panel-chat,
+.panel-ask {
+  height: calc(100dvh - var(--header) - var(--tabs));
+  min-height: 300px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
+.chat,
+.ask {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.messages-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.messages {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.messages li {
+  padding-block: 8px;
+}
+
+.message-by {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+
+.message-by strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.message-by strong,
+.message-text {
+  overflow-wrap: anywhere;
+}
+
+.messages li[data-own] .message-text {
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 4px 14px 14px;
+  background: var(--mint);
+}
+
+.to-newest {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--lime);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.composer {
+  display: grid;
+  /* Lets the text box shrink below its natural width on a narrow phone. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.composer-row {
+  display: flex;
+  gap: 8px;
+}
+
+.composer input {
+  flex: 1;
+}
+
+.composer input:disabled {
+  background: transparent;
+}
+
+.send {
+  min-width: 52px;
+  padding: 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.only-you {
+  color: var(--text);
+}
+
+/* Ranks */
+
+.ranks-table {
+  font-size: 0.9375rem;
+}
+
+.ranks-table caption {
+  padding-bottom: 6px;
+  font: 600 1.0625rem / 1.3 var(--display);
+  text-align: left;
+}
+
+.ranks-table :is(th, td) {
+  padding: 11px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.ranks-table :is(th, td):first-child {
+  width: 2.5rem;
+  text-align: left;
+}
+
+.ranks-table :is(th, td):nth-child(2) {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.ranks-table thead th {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ranks-table tbody th {
+  font-weight: 600;
+}
+
+.ranks-table tr[data-own] {
+  background: var(--mint);
+}
+
+.you {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 0.6875rem;
+}
+
+.own-rank {
+  margin-top: 14px;
+}
+
+.panel-ranks section {
+  margin-top: 28px;
+}
+
+.panel-ranks section h3 {
+  font-size: 1.0625rem;
+}
+
+.own-picks li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9375rem;
+}
+
+.own-picks li span:last-child {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.own-picks em {
+  color: var(--soft);
+  font-style: normal;
+}
+
+/* Ask */
+
+.talk {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ask h2 {
+  font-size: 1.25rem;
+}
+
+.exchanges {
+  display: grid;
+  gap: 18px;
+  margin-block: 16px;
+}
+
+.exchanges li {
+  display: grid;
+  gap: 8px;
+}
+
+.question {
+  justify-self: end;
+  max-width: 88%;
+  padding: 8px 14px;
+  border-radius: 14px 14px 4px;
+  background: var(--ink);
+  color: var(--on-ink);
+  overflow-wrap: anywhere;
+}
+
+.answer {
+  overflow-wrap: anywhere;
+}
+
+.answer .link {
+  min-height: 32px;
+  font-size: 0.8125rem;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suggestions button {
+  min-height: 44px;
+  padding: 6px 15px;
+  border: 1px solid var(--mint-line);
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--teal-deep);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.suggestions button:hover:enabled {
+  border-color: var(--teal);
+}
+
+.suggestions button:disabled {
+  opacity: 0.55;
+}
+
+.mic {
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--control);
+}
+
+.mic[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--lime);
+}
+
+.voice-note {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--mint-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: 0.9375rem;
+}
+
+.voice-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 1000px) {
+  /* The fan zone stays on screen while the feed scrolls, and scrolls inside itself. */
+  .rail {
+    position: sticky;
+    top: calc(var(--header) + 20px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: calc(100dvh - var(--header) - 40px);
+    min-height: 480px;
+  }
+
+  .rail .predict {
+    margin: 0;
+  }
+
+  .rail .tabbed {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .rail .tabs {
+    position: static;
+    flex: none;
+  }
+
+  .rail .panel {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    padding-bottom: 4px;
+    overflow-y: auto;
+  }
+}

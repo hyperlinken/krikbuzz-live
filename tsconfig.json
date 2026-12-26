@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["apps/server/src", "packages/*/src", "scripts", "tests", "*.config.ts"]
+  "include": ["apps/server/src", "packages/*/src", "scripts", "tests", "*.config.ts"],
+  "exclude": ["tests/e2e"]
 }

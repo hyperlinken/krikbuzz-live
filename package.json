@@ -23,7 +23,7 @@
     "typecheck": "node scripts/typecheck.ts",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:e2e": "playwright test",
+    "test:e2e": "pnpm build && playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "check:ai": "node scripts/check-ai.ts",
     "test:live": "node scripts/live-probe.ts",
@@ -31,6 +31,7 @@
     "test:replicas": "node scripts/replica-drill.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.12",
     "@krikbuzz/contracts": "workspace:*",
     "@krikbuzz/cricket": "workspace:*",

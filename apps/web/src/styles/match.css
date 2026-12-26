@@ -1,0 +1,614 @@
+/* The header, the score, the ball feed and the scorecard. */
+
+.header {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.header-inner,
+.hero-inner {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left));
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--header);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 1.125rem / 1 var(--display);
+}
+
+.logo {
+  width: 28px;
+  height: 28px;
+  fill: var(--teal);
+  stroke: var(--lime);
+}
+
+.logo circle {
+  stroke: none;
+}
+
+.mini-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--on-ink-soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mini-score strong {
+  color: var(--on-ink);
+  font: 700 1.375rem / 1 var(--display);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--on-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  content: "";
+}
+
+.status[data-state="live"]::before {
+  background: var(--lime);
+}
+
+.status[data-state="offline"]::before {
+  background: var(--salmon);
+}
+
+/* Movement is only for people who have not asked for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  .status[data-state="live"]::before {
+    animation: beat 2s ease-out infinite;
+  }
+
+  .marks li:last-of-type .mark {
+    animation: land 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+
+  .ball[data-new] {
+    animation: arrive 1.6s ease-out;
+  }
+}
+
+@keyframes beat {
+  0% {
+    box-shadow: 0 0 0 0 rgb(200 250 85 / 55%);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgb(200 250 85 / 0%);
+  }
+}
+
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 40vw;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.account:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stale {
+  padding: 9px var(--gutter);
+  background: var(--amber);
+  color: var(--ink);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* The score */
+
+.hero {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.hero-inner {
+  display: grid;
+  gap: 18px;
+  padding-block: 14px 20px;
+}
+
+.innings {
+  font: 600 0.9375rem / 1.3 var(--body);
+}
+
+.innings span {
+  color: var(--on-ink-soft);
+  font-weight: 400;
+}
+
+.score-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 18px;
+  /* The slash in the score hangs below the line. */
+  margin-bottom: 10px;
+}
+
+.score {
+  margin-left: -0.04em;
+  font: 700 clamp(4rem, 23vw, 6rem) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+}
+
+.rates {
+  display: grid;
+  gap: 1px;
+  padding-bottom: 9px;
+  color: var(--on-ink-soft);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.rates strong {
+  color: var(--on-ink);
+  font-weight: 600;
+}
+
+.situation {
+  color: var(--on-ink-soft);
+}
+
+.crease {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  margin-top: 10px;
+  color: var(--on-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.crease li[data-strike],
+.crease strong {
+  color: var(--on-ink);
+}
+
+.crease li[data-strike] > span:first-child {
+  font-weight: 600;
+}
+
+.crease .faced {
+  color: var(--on-ink-soft);
+  font-size: 0.875rem;
+}
+
+.this-over {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 10px 12px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--ink-line);
+}
+
+.this-over h2 {
+  font: 600 0.9375rem / 1.3 var(--body);
+}
+
+.this-over h2 span,
+.this-over > p {
+  color: var(--on-ink-soft);
+  font-weight: 400;
+}
+
+.marks {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+}
+
+.marks .mark {
+  min-width: 38px;
+  height: 38px;
+}
+
+.marks .mark-dot {
+  color: var(--on-ink-soft);
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.free-hit {
+  padding: 0 10px;
+  border: 1.5px dashed var(--amber);
+  border-radius: 999px;
+  color: var(--amber);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.hero-skeleton {
+  display: grid;
+  gap: 14px;
+  padding-block: 6px;
+}
+
+.hero-skeleton .skeleton {
+  width: 46%;
+  height: 18px;
+  background: var(--ink-raised);
+}
+
+.hero-skeleton .skeleton:nth-child(2) {
+  width: 70%;
+  height: 84px;
+}
+
+.first-load {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Panels */
+
+.tabbed-start {
+  scroll-margin-top: var(--header);
+}
+
+.panel {
+  /* Tall enough that the tabs can always reach the top of a phone's screen. */
+  min-height: calc(100dvh - var(--header) - var(--tabs));
+  padding: 14px var(--gutter) 24px;
+}
+
+/* The feed */
+
+.feed-top {
+  scroll-margin-top: calc(var(--header) + var(--tabs) + 14px);
+}
+
+.jump {
+  position: fixed;
+  z-index: 4;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 6px 22px rgb(11 37 48 / 32%);
+  color: var(--lime);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.recap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 8px 6px 8px 16px;
+  border: 1px solid var(--mint-line);
+  border-radius: var(--radius);
+  background: var(--mint);
+}
+
+.recap strong {
+  display: block;
+  font-family: var(--display);
+}
+
+.last-game {
+  margin-bottom: 14px;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.last-game strong {
+  color: var(--text);
+}
+
+.over + .over {
+  margin-top: 22px;
+}
+
+.over-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.over-head h3 {
+  color: var(--text);
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+
+.over-score {
+  margin-left: auto;
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ball {
+  display: grid;
+  /* Wide enough for "Nb+4", so every line of text starts at the same place. */
+  grid-template-columns: 34px 48px 1fr;
+  gap: 0 10px;
+  align-items: start;
+  padding-block: 11px;
+}
+
+.ball + .ball {
+  border-top: 1px solid var(--line);
+}
+
+.ball > div {
+  min-width: 0;
+}
+
+.ball > .mark {
+  justify-self: center;
+}
+
+.ball-number {
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 34px;
+}
+
+.ball-fact {
+  font-weight: 550;
+}
+
+.ball-line {
+  overflow-wrap: anywhere;
+}
+
+.ball-detail {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.ball[data-missed] {
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  background: var(--mint);
+}
+
+@keyframes arrive {
+  from {
+    background: var(--lime);
+  }
+}
+
+.innings-break {
+  margin-block: 26px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.innings-break h3 {
+  margin-bottom: 4px;
+  font-size: 1.0625rem;
+}
+
+.innings-break > p {
+  color: var(--on-ink-soft);
+}
+
+.load-earlier {
+  width: 100%;
+  margin-top: 20px;
+}
+
+/* Summaries */
+
+.summary {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--text);
+}
+
+.summary li {
+  position: relative;
+  margin-top: 6px;
+  padding-left: 16px;
+}
+
+.summary li::before {
+  position: absolute;
+  top: 0.62em;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  content: "";
+}
+
+/* The scorecard */
+
+.innings-card + .innings-card {
+  margin-top: 32px;
+}
+
+.innings-card h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 1.125rem;
+}
+
+.innings-card small {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.innings-total {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card-table {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+}
+
+.card-table :is(th, td) {
+  padding: 9px 5px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.card-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.card-table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.card-table thead th {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.card-table tbody th {
+  font-weight: 600;
+}
+
+.how-out {
+  display: block;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.card-lines {
+  display: grid;
+  gap: 8px;
+  margin-block: 14px 20px;
+  font-size: 0.875rem;
+}
+
+.card-lines dt {
+  font-weight: 600;
+}
+
+.card-lines dd {
+  color: var(--soft);
+}
+
+/* Wide screens: the match on the left, the fan zone beside it */
+
+@media (min-width: 1000px) {
+  :root {
+    --gutter: 24px;
+  }
+
+  .hero-inner {
+    grid-template-columns: 1fr 400px;
+    gap: 40px;
+    align-items: end;
+    padding-block: 14px 26px;
+  }
+
+  .this-over {
+    padding: 0 0 2px 28px;
+    border-top: 0;
+    border-left: 1px dashed var(--ink-line);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 40px;
+    align-items: start;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding: 20px var(--gutter) 32px;
+  }
+
+  .columns .panel {
+    padding-inline: 0;
+  }
+
+  .columns .tabs button {
+    flex: 0 1 auto;
+    padding: 0 18px;
+  }
+
+  .ball[data-missed] {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+}

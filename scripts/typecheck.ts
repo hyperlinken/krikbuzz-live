@@ -1,8 +1,13 @@
-/** Checks the server, scripts and tests, and the web app, side by side. */
+/** Checks the server, the web app and the tests, side by side. */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
-const projects = ['tsconfig.json', 'apps/web/tsconfig.json', 'apps/web/tsconfig.worker.json'];
+const projects = [
+  'tsconfig.json',
+  'apps/web/tsconfig.json',
+  'apps/web/tsconfig.worker.json',
+  'tests/e2e/tsconfig.json',
+];
 const codes = await Promise.all(
   projects.map(async (project) => {
     const args = ['node_modules/typescript/bin/tsc', '-p', project];

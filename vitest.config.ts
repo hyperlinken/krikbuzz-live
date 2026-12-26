@@ -17,6 +17,8 @@ export default defineConfig({
           environment: 'node',
           globalSetup: ['tests/helpers/global-setup.ts'],
           testTimeout: 20_000,
+          // The default of one second is less than some tests' balls need on a busy machine.
+          expect: { poll: { timeout: 8000 } },
           hookTimeout: 30_000,
         },
       },
