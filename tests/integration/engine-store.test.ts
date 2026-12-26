@@ -196,17 +196,20 @@ describe('T05 crashes and races', () => {
           log: silent,
         }),
     );
+    const started = performance.now();
     for (const scheduler of schedulers) scheduler.start();
     const manual = await Promise.all(Array.from({ length: 5 }, () => step(matchId, 60)));
     await new Promise((resolve) => setTimeout(resolve, 900));
     await Promise.all(schedulers.map((scheduler) => scheduler.stop()));
+    const deadlines = Math.ceil((performance.now() - started) / 60);
     for (const result of manual) if (result.status === 'committed') seen.push(result.ball.seq);
 
     const head = (await readHead(db.pool, matchId)) ?? 0;
     expect(head).toBeGreaterThan(10);
     expect(seen.sort((a, b) => a - b)).toEqual(Array.from({ length: head }, (_, i) => i + 1));
-    // Three schedulers at 60 ms would write about 45 balls in this time if they did not share.
-    expect(head).toBeLessThan(25);
+    // The first ball, one for each deadline since, and the manual ones. Three schedulers that did
+    // not share would write three times as many.
+    expect(head).toBeLessThanOrEqual(1 + deadlines + manual.length);
   });
 
   it('resumes after downtime with one ball and a new deadline, not a burst', async () => {

@@ -138,10 +138,16 @@ test('reading older balls holds the list still until the fan goes back', async (
   const jump = page.getByRole('button', { name: /new balls? · Jump to live/ });
   await expect(jump).toBeVisible();
   const count = await page.locator('.ball').count();
-  const place = await page.evaluate(() => scrollY);
+  // Where the rows are on the screen. The page above them may change height in the meantime.
+  const place = () =>
+    page
+      .locator('.ball')
+      .nth(14)
+      .evaluate((row) => Math.round(row.getBoundingClientRect().top));
+  const before = await place();
   await page.waitForTimeout(2500);
   expect(await page.locator('.ball').count()).toBe(count);
-  expect(await page.evaluate(() => scrollY)).toBe(place);
+  expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
   await jump.click();
   await expect(jump).toBeHidden();
   await expect.poll(() => page.locator('.ball').count()).toBeGreaterThan(count);
