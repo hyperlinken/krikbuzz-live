@@ -163,18 +163,20 @@ describe('ordering under pressure', () => {
   });
 
   it('serves a reconnect storm from one read per chunk', async () => {
-    const { source, room } = setup(1024);
+    const { source, room } = setup(1100);
     await room.join(new FakePeer(), null);
     source.reads = [];
     const peers = Array.from({ length: 30 }, () => new FakePeer());
     await Promise.all(peers.map((peer) => room.join(peer, 100)));
     await settle();
+    // The last chunk is cut short by the balls in memory, and is shared all the same.
     expect(source.reads).toEqual([
       [1, 256],
       [257, 512],
       [513, 768],
+      [769, 844],
     ]);
-    for (const peer of peers) expect(peer.seqs).toEqual(range(101, 1024));
+    for (const peer of peers) expect(peer.seqs).toEqual(range(101, 1100));
   });
 
   it('finds the last ball by itself when every notification is lost', async () => {

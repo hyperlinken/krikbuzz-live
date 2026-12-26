@@ -179,7 +179,7 @@ export class Room {
   #eventCursor = 0;
   #eventsWanted = 0;
   #subscribers = new Set<Subscriber>();
-  #chunks = new Map<number, Promise<BallFrame[]>>();
+  #chunks = new Map<string, Promise<BallFrame[]>>();
   #opening: Promise<void> | null = null;
   #filling: Promise<void> | null = null;
   #pulling: Promise<void> | null = null;
@@ -275,25 +275,21 @@ export class Room {
   }
 
   /**
-   * Older frames, from `from` to the end of its chunk. Chunks are complete and never change, so
-   * a thousand fans reconnecting together cost one query per chunk.
+   * Older frames, from `from` to the end of its chunk or to where the ring begins. Stored balls
+   * never change, so a thousand fans reconnecting together cost one query per chunk.
    */
   async history(from: number): Promise<BallFrame[]> {
-    const index = Math.floor((from - 1) / CHUNK);
-    const start = index * CHUNK + 1;
+    const start = from - ((from - 1) % CHUNK);
     const end = Math.min(start + CHUNK - 1, (this.#ring[0]?.seq ?? this.#head + 1) - 1);
-    const complete = end === start + CHUNK - 1;
-    let chunk = this.#chunks.get(index);
+    const key = `${start}-${end}`;
+    let chunk = this.#chunks.get(key);
     if (!chunk) {
       chunk = this.#source.balls(start, end);
-      if (complete) {
-        this.#chunks.set(index, chunk);
-        chunk.catch(() => this.#chunks.delete(index));
-        const oldest = this.#chunks.keys().next().value;
-        if (this.#chunks.size > MAX_CACHED_CHUNKS && oldest !== undefined) {
-          this.#chunks.delete(oldest);
-        }
-      }
+      this.#chunks.set(key, chunk);
+      chunk.catch(() => this.#chunks.delete(key));
+      const oldest = this.#chunks.keys().next().value;
+      if (this.#chunks.size > MAX_CACHED_CHUNKS && oldest !== undefined)
+        this.#chunks.delete(oldest);
     }
     const frames = (await chunk).slice(from - start);
     if (frames.length === 0) throw new Error(`Ball ${from} is missing from storage`);
