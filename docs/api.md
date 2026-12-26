@@ -139,7 +139,7 @@ Every error has the same shape, and the message is written for fans:
 | Ask          | 30 questions a minute per address                                                         |
 | Sign-up      | 120 in 10 minutes per address                                                             |
 | Log-in       | 150 in 5 minutes per address, and 15 for the same email from the same address             |
-| Manual balls | 60 in 10 seconds per admin                                                                |
+| Manual balls | 120 in 10 minutes per admin                                                               |
 
 All of them are counted in PostgreSQL, so they hold across several app instances.
 

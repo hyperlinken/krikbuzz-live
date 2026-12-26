@@ -125,6 +125,19 @@ describe('roles', () => {
     expect(second.body.ball.seq).toBe(first.body.ball.seq + 1);
   });
 
+  test('an admin can step through an innings, but cannot run the match away', async () => {
+    const email = 'reviewer@test.example';
+    await createUser(server.pool, { email, password: 'pass word 1', name: 'Reviewer' }, 'admin');
+    const { token } = (await login(email, 'pass word 1')).body;
+    const statuses: number[] = [];
+    // One more than the limit in each of two windows, in case the clock moves into the next one.
+    for (let step = 0; step < 241 && statuses.at(-1) !== 429; step += 1) {
+      statuses.push((await simulate(token)).status);
+    }
+    expect(statuses.slice(0, 120)).toEqual(Array(120).fill(200));
+    expect(statuses.at(-1)).toBe(429);
+  });
+
   test('a demoted admin loses the role at once', async () => {
     const user = await createUser(
       server.pool,

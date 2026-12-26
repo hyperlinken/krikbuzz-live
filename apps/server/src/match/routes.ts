@@ -24,11 +24,12 @@ const QUESTIONS: Limit = {
   windowSeconds: 60,
   message: 'That is a lot of questions. Please wait a moment.',
 };
+/** Enough to step through a whole innings, too few to run the match away or fill the disk. */
 const ADMIN_STEPS: Limit = {
   action: 'simulate',
-  max: 60,
-  windowSeconds: 10,
-  message: 'Too many manual balls. Please slow down.',
+  max: 120,
+  windowSeconds: 600,
+  message: 'Too many manual balls. Please wait a few minutes.',
 };
 
 export interface MatchRoutesOptions {
