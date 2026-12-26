@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import type { Model, Prompt } from '../../apps/server/src/ai/model.ts';
 import { createModel } from '../../apps/server/src/ai/model.ts';
+import type { Config } from '../../apps/server/src/config.ts';
 import { loadConfig } from '../../apps/server/src/config.ts';
 import type { StubProvider, StubReply } from '../helpers/provider.ts';
 import { startStubProvider } from '../helpers/provider.ts';
@@ -15,18 +16,18 @@ const prompt: Prompt = {
   temperature: 0,
 };
 let provider: StubProvider;
+let config: Config;
 let model: Model | null;
 beforeAll(async () => {
   provider = await startStubProvider();
-  model = createModel(
-    loadConfig({
-      DATABASE_URL: 'unused',
-      AI_PROVIDER: 'custom',
-      AI_BASE_URL: provider.url,
-      AI_API_KEY: 'k',
-      AI_MODEL: 'first, second',
-    }),
-  );
+  config = loadConfig({
+    DATABASE_URL: 'unused',
+    AI_PROVIDER: 'custom',
+    AI_BASE_URL: provider.url,
+    AI_API_KEY: 'k',
+    AI_MODEL: 'first, second',
+  });
+  model = createModel(config);
 });
 afterAll(() => provider.close());
 beforeEach(() => {
@@ -54,6 +55,14 @@ test.each<[string, StubReply]>([
     json: { ok: true },
   });
   expect(asked()).toEqual(['first', 'second']);
+});
+
+test('a model that says when to come back is left alone until then', async () => {
+  answerFirstWith({ status: 429, retryAfter: 60 });
+  const fresh = createModel(config);
+  await fresh?.complete({ ...prompt, timeoutMs: 1000 });
+  await fresh?.complete({ ...prompt, timeoutMs: 1000 });
+  expect(asked()).toEqual(['first', 'second', 'second']);
 });
 
 test('a model that declines the content is not overruled by another one', async () => {

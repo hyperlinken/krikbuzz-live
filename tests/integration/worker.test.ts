@@ -19,6 +19,10 @@ let server: TestServer;
 let model: Model | null;
 beforeAll(async () => {
   server = await startTestServer();
+});
+afterAll(() => server.close());
+beforeEach(async () => {
+  // A new one each time, because a model that was told to wait remembers it.
   model = createModel(
     loadConfig({
       DATABASE_URL: 'unused',
@@ -28,9 +32,6 @@ beforeAll(async () => {
       AI_MODEL: 'stub-model',
     }),
   );
-});
-afterAll(() => server.close());
-beforeEach(async () => {
   server.provider.answer('commentary');
   server.provider.answer('summary');
   await server.pool.query('DELETE FROM ai_jobs');

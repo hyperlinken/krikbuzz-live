@@ -56,6 +56,7 @@ const environment = z.object({
   AI_API_KEY: optional,
   /** Tried in this order, separated by commas. Most providers count quota per model. */
   AI_MODEL: optional,
+  AI_MODEL_CHAT: optional,
   AI_MODEL_COMMENTARY: optional,
   AI_BASE_URL: optional,
   AI_REASONING_EFFORT: optional,

@@ -53,6 +53,8 @@ interface Preset {
   baseUrl: string;
   tokenLimitField: 'max_tokens' | 'max_completion_tokens';
   effort?: string;
+  /** Models that follow a schema only as well as they can. Every reply is checked here anyway. */
+  looseSchema?: RegExp;
   extra?: Record<string, unknown>;
 }
 
@@ -67,6 +69,7 @@ const PRESETS: Record<'gemini' | 'groq' | 'openrouter', Preset> = {
     baseUrl: 'https://api.groq.com/openai/v1',
     tokenLimitField: 'max_completion_tokens',
     effort: 'low',
+    looseSchema: /safeguard/,
   },
   openrouter: {
     baseUrl: 'https://openrouter.ai/api/v1',
@@ -121,7 +124,11 @@ function chatCompletions(options: Preset & { apiKey: string; model: string }): M
             ...(options.effort ? { reasoning_effort: options.effort } : {}),
             response_format: {
               type: 'json_schema',
-              json_schema: { name: request.task, strict: true, schema: request.schema },
+              json_schema: {
+                name: request.task,
+                strict: !options.looseSchema?.test(options.model),
+                schema: request.schema,
+              },
             },
             ...options.extra,
           }),
@@ -162,25 +169,39 @@ function chatCompletions(options: Preset & { apiKey: string; model: string }): M
 
 /** Starting another call with less time than this left would only waste quota. */
 const SHORTEST_TRY_MS = 500;
+/** A provider may name any time at all. After this long it is worth one request to look again. */
+const LONGEST_REST_MS = 15 * 60_000;
 
 /**
  * Asks each model in turn until one replies. Providers count quota per model, so a second one
- * keeps chat and Ask working when the first has run out.
+ * keeps chat and Ask working when the first has run out. A model that says when to come back is
+ * left alone until then, so a used-up quota costs the next fan no time.
  */
 function inTurn(models: Model[]): Model {
+  const restsUntil = new Map<Model, number>();
   return {
     id: models.map((model) => model.id).join(','),
     async complete(request) {
       const started = performance.now();
       let failure: unknown = new ModelError('unavailable', 'no model is configured');
-      for (const [index, model] of models.entries()) {
+      let asked = 0;
+      for (const model of models) {
+        const restMs = (restsUntil.get(model) ?? 0) - Date.now();
+        if (restMs > 0) {
+          if (asked === 0) failure = new ModelError('rate_limited', 'quota used up', restMs);
+          continue;
+        }
         const timeoutMs = Math.floor(request.timeoutMs - (performance.now() - started));
-        if (index > 0 && timeoutMs < SHORTEST_TRY_MS) break;
+        if (asked > 0 && timeoutMs < SHORTEST_TRY_MS) break;
+        asked += 1;
         try {
           return await model.complete({ ...request, timeoutMs });
         } catch (error) {
           // Declining the content is an answer. Shopping around for a kinder one would be wrong.
           if (!(error instanceof ModelError) || error.reason === 'filtered') throw error;
+          if (error.reason === 'rate_limited' && error.retryAfterMs) {
+            restsUntil.set(model, Date.now() + Math.min(error.retryAfterMs, LONGEST_REST_MS));
+          }
           failure = error;
         }
       }

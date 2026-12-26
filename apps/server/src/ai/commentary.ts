@@ -9,9 +9,15 @@ const NEUTRAL = words(
   'on by at as into onto just only what how which who when there here now then up over down away',
   'both each some any more much very quite too also well yes oh do does did has have had can all',
   'ball delivery bat batter bowler one moment time chance effort result way cricket',
-  'gets get takes take finds find picks pick makes make goes go comes come puts put gives give',
-  'keeps keep lets let sees see brings bring sends send leaves leave plays play sets set',
+  'gets get grabs earns takes take finds find picks pick makes make goes go comes come puts put gives give',
+  'delivers deliver keeps keep lets let sees see brings bring sends send leaves leave plays play sets set',
   'his her their them him she he they good great nice lovely fine nicely neat simple straight',
+);
+
+/** A commentator's exclamations. They are about the moment, so they are true of any ball. */
+const EXCLAMATIONS = words(
+  'wow whoa ooh ouch oops bravo look watch listen fantastic brilliant superb amazing incredible',
+  'spectacular unbelievable exciting stunning wonderful marvellous drama magic terrific',
 );
 
 type Outcome =
@@ -28,8 +34,14 @@ type Outcome =
   | 'no_ball_four';
 
 interface OutcomeRules {
+  /** What the model is told happened, spelled the way a line should spell it. */
+  label?: string;
   /** At least one of these must appear, so the line says what actually happened. */
   says: RegExp;
+  /** The same demand in words, for the model. */
+  must: string;
+  /** Lines in the wanted style. A test holds them to the same rules as the model's own. */
+  examples: string[];
   /** Phrases that would be false even though each word is allowed. */
   never?: RegExp;
   extra: string[];
@@ -37,71 +49,152 @@ interface OutcomeRules {
 
 /** In a scoring line the striker acts and the bowler is only ever "off", "from" or "by". */
 const BOWLER_SCORES =
-  /(?<!\b(?:off|from|by|to|of|for|and) )\{bowler\}(?!['’]s)|\b(?:off|from|by) \{striker\}/;
+  /(?<!\b(?:off|from|by|to|of|for|and) )\{bowler\}(?!['’]s| oversteps[,.!]?(?: and| but| as)?(?: (?:a |the )?no-ball[^{]*)? \{striker\})|\boff \{striker\}|\b(?:from|by) \{striker\}(?! off \{bowler\})/;
 const WRONG_WICKET =
   /\{bowler\} (?:is|departs|walks|goes|falls|has to go|gone|out)|\{striker\} (?:strikes|hits|knocks|breaks|bowls|gets|takes|picks|finds|makes|claims|castles|rattles|dismisses|beats)|by \{striker\}/;
+
+/** Extras go to the team, so no line may hand them to the batter. */
+const EXTRA_TO_STRIKER =
+  /\b(?:extras?|runs?|penalty|gift|bonus) (?:to|for) \{striker\}|\{striker\} (?:gets|takes|makes|picks|finds|collects|scores) (?:an? |the )?(?:extras?|runs?|penalty|gift|bonus|wide)/;
+/** Allowed words in an order nobody would say. */
+const CLUMSY =
+  /\ban extras\b|\{striker\} bowled\b|\bbowls \{striker\} (?!out\b|for\b|and\b)\w|\}'?s? free hit\b|\b(?:wide|no-ball) (?:drifts|strays|oversteps)\b/;
+
+/** Puts back an article the model left out. It changes no fact, and saves asking again. */
+const withArticles = (line: string): string =>
+  line
+    .replace(/\b(off|on|from) (no-ball|free hit)\b/gi, '$1 the $2')
+    .replace(
+      /\b(takes|scores|hits|adds|smashes|gets|makes|grabs|gives|concedes|delivers|bowls) (single|boundary|maximum|couple|dot|wide|no-ball|extra)\b/gi,
+      (_, verb: string, noun: string) => `${verb} ${noun === 'extra' ? 'an' : 'a'} ${noun}`,
+    );
+
+/** Scoring "off the free hit" is true only of the free hit itself, not of the no-ball before it. */
+const ON_THE_FREE_HIT = /\b(?:off|on|from|with) (?:the|a|this|that) free hit\b/;
 
 const RUNNING = 'run runs adds added taken total scores collects';
 const TO_THE_ROPE =
   'runs rope ropes full adds added scores hits smashes collects power beyond crosses';
-const EXTRA_RUN = 'extra extras run runs adds added gift bonus team total concedes costs called';
-const FREE_HIT = 'free hit next follows coming';
+const EXTRA_RUN = 'extra run adds added gift bonus gains team total concedes costs called';
+const FREE_HIT = 'free hit next follows coming incoming';
 
 const RULES: Record<Outcome, OutcomeRules> = {
   dot: {
+    must: '"dot", "nothing" or "no run"',
+    examples: ['{bowler} gives {striker} nothing.', 'Tight from {bowler}, no run there.'],
     says: /\b(?:dot|scoreless|nothing|no runs?|no score|without scoring)\b/,
-    never: /(?<!\bno )\bruns?\b|(?<!\bno )\bscores?\b/,
+    never: /\bbowls \{striker\}|(?<!\bno )\bruns?\b|(?<!\bno )\bscores?\b/,
     extra: words(
-      'dot no not run runs score scoring scoreless nothing quiet blank without stays added tight',
-      'tidy holds denies concedes offers',
+      'dot bowls no not run runs score scoring scoreless nothing quiet blank without stays added tight',
+      'tidy holds denies concedes offers watches faces',
     ),
   },
   single: {
+    must: '"single" or "one"',
+    examples: [
+      '{striker} works it away off {bowler} for a single.',
+      'Just the one, and {striker} rotates the strike.',
+    ],
     says: /\b(?:single|one)\b/,
-    extra: words(RUNNING, 'single rotates strike across works turns moves'),
+    extra: words(RUNNING, 'single rotates strike across works turns moves steals snatches pinches'),
   },
   two: {
+    must: '"two", "couple" or "pair"',
+    examples: [
+      '{striker} runs hard and comes back for two.',
+      'That brings {striker} a couple off {bowler}.',
+    ],
     says: /\b(?:two|couple|brace|pair)\b/,
     extra: words(RUNNING, 'two couple brace pair back second return hard'),
   },
   three: {
+    must: '"three"',
+    examples: [
+      'Great running! {striker} comes back for three.',
+      '{striker} takes three off {bowler}.',
+    ],
     says: /\bthree\b/,
     extra: words(RUNNING, 'three running hard back'),
   },
   four: {
+    must: '"four" or "boundary"',
+    examples: [
+      'Four! {striker} finds the rope off {bowler}.',
+      '{striker} cracks it away, and it races to the boundary.',
+    ],
     says: /\b(?:four|boundary)\b/,
-    extra: words(TO_THE_ROPE, 'four boundary fence reaches value beats races cracks'),
+    extra: words(TO_THE_ROPE, 'four boundary fence reaches value beats races racing cracks'),
   },
   six: {
+    must: '"six" or "maximum"',
+    examples: [
+      'Huge! {striker} launches it over the rope for six.',
+      'That sails away, a maximum for {striker}!',
+    ],
     says: /\b(?:six|maximum)\b/,
-    extra: words(TO_THE_ROPE, 'six maximum clears sails lifts launches big huge flies'),
+    extra: words(
+      TO_THE_ROPE,
+      'six maximum clears cleared sails sailing soars lifts launches big huge massive flies',
+    ),
   },
   bowled: {
+    must: '"bowled", "stumps" or "wicket"',
+    examples: [
+      'Bowled! {bowler} hits the stumps and {striker} has to go.',
+      '{bowler} breaks through, and {striker} is bowled.',
+    ],
     says: /\b(?:bowled|bowls|stumps|wicket|castled|castles|timber)\b/,
     never: WRONG_WICKET,
     extra: words(
       'bowled bowls stumps wicket strikes hits knocks back out gone departs walks falls ends past',
       'breakthrough breaks through dismissed dismisses stay innings castled castles claims rattles',
-      'timber cleaned beats beaten defence',
+      'timber cleaned beats beaten defence rattled crash',
     ),
   },
   wide: {
+    must: '"wide", and name {bowler}',
+    examples: [
+      '{bowler} strays wide and gives away an extra.',
+      'Wide from {bowler}, a gift for the team.',
+    ],
     says: /\bwide\b/,
-    never: /\{striker\} (?:gets|takes|makes|picks|finds)/,
+    never: new RegExp(`${EXTRA_TO_STRIKER.source}|\\boff \\{`),
     extra: words(EXTRA_RUN, 'wide free strays drifts wayward'),
   },
   no_ball: {
+    label: 'no-ball',
+    must: '"no-ball", and name {bowler}',
+    examples: [
+      '{bowler} oversteps, no-ball, and a free hit follows.',
+      'No-ball from {bowler}, and that costs an extra.',
+    ],
     says: /\bno-ball\b/,
-    never: /\b(?:single|four|boundary)\b/,
-    extra: words(EXTRA_RUN, FREE_HIT, 'no-ball penalty oversteps'),
+    never: new RegExp(`${EXTRA_TO_STRIKER.source}|\\b(?:single|four|boundary)\\b|\\boff \\{`),
+    extra: words(EXTRA_RUN, FREE_HIT, 'no-ball penalty oversteps awarded granted'),
   },
   no_ball_single: {
+    label: 'no-ball and a single',
+    must: '"no-ball" and "single"',
+    examples: [
+      '{bowler} oversteps, and {striker} takes a single off the no-ball.',
+      'No-ball from {bowler}, plus a single for {striker}.',
+    ],
     says: /\bno-ball\b.*\b(?:single|one)\b|\b(?:single|one)\b.*\bno-ball\b/,
-    extra: words(EXTRA_RUN, FREE_HIT, 'no-ball single plus penalty'),
+    extra: words(EXTRA_RUN, FREE_HIT, 'no-ball single plus penalty oversteps hits scores awarded'),
   },
   no_ball_four: {
+    label: 'no-ball and a four',
+    must: '"no-ball" and "four"',
+    examples: [
+      '{bowler} oversteps, and {striker} hits the no-ball for four.',
+      'No-ball from {bowler}, and {striker} finds the rope for four.',
+    ],
     says: /\bno-ball\b.*\b(?:four|boundary)\b|\b(?:four|boundary)\b.*\bno-ball\b/,
-    extra: words(EXTRA_RUN, FREE_HIT, 'no-ball four boundary rope fence plus penalty'),
+    extra: words(
+      EXTRA_RUN,
+      FREE_HIT,
+      'no-ball four boundary rope fence plus penalty oversteps hits scores smashes',
+    ),
   },
 };
 const SCORING: ReadonlySet<Outcome> = new Set([
@@ -136,6 +229,11 @@ function outcomeOf(ball: Pick<BallEvent, 'kind' | 'batRuns'>): Outcome {
 
 type Described = Pick<BallEvent, 'kind' | 'batRuns' | 'freeHit' | 'striker' | 'bowler' | 'seq'>;
 
+/** The style examples with a ball each one fits, so a test can hold them to the rules. */
+export const STYLE_EXAMPLES = Object.entries(RULES).flatMap(([outcome, { examples }]) =>
+  examples.map((line) => ({ outcome: outcome as Outcome, line })),
+);
+
 /** Turns a model's template into the published line, or explains why it cannot be used. */
 export function renderLine(
   ball: Described,
@@ -143,35 +241,64 @@ export function renderLine(
 ): { ok: true; text: string } | { ok: false; problem: string } {
   const outcome = outcomeOf(ball);
   const rules = RULES[outcome];
-  const trimmed = line.trim();
+  const trimmed = withArticles(line.trim());
   const problem = findProblem(trimmed, {
     allowed: ['striker', 'bowler'],
-    vocabulary: new Set([...NEUTRAL, ...rules.extra, ...(ball.freeHit ? FREE_HIT_WORDS : [])]),
+    vocabulary: new Set([
+      ...NEUTRAL,
+      ...EXCLAMATIONS,
+      ...rules.extra,
+      ...(ball.freeHit ? FREE_HIT_WORDS : []),
+    ]),
     maxLength: 110,
   });
   if (problem) return { ok: false, problem };
   const lower = trimmed.toLowerCase();
   if (!/\{(?:striker|bowler)\}/.test(lower)) return { ok: false, problem: 'names nobody' };
+  if (lower.split('{striker}').length > 2 || lower.split('{bowler}').length > 2) {
+    return { ok: false, problem: 'names somebody twice' };
+  }
+  if (CLUMSY.test(lower)) return { ok: false, problem: 'clumsy' };
   if (!rules.says.test(lower)) return { ok: false, problem: 'does not state the outcome' };
+  if (!ball.freeHit && ON_THE_FREE_HIT.test(lower)) {
+    return { ok: false, problem: 'contradicts the outcome' };
+  }
   if (rules.never?.test(lower) || (!HAS_ONE.has(outcome) && ONE_RUN.test(lower))) {
     return { ok: false, problem: 'contradicts the outcome' };
   }
   if (SCORING.has(outcome) && BOWLER_SCORES.test(lower)) {
     return { ok: false, problem: 'credits the wrong player' };
   }
-  return { ok: true, text: fill(trimmed, { striker: ball.striker, bowler: ball.bowler }) };
+  const text = fill(trimmed, { striker: ball.striker, bowler: ball.bowler });
+  return { ok: true, text: /[.!]$/.test(text) ? text : `${text}.` };
 }
 
-const instructions = (outcomes: Set<Outcome>): string =>
-  `Write one short, lively cricket commentary line for each delivery, at most 12 words.
+const labelOf = (outcome: Outcome): string => RULES[outcome].label ?? outcome;
+
+/**
+ * Three lines in the wanted style, for outcomes that are not in this batch. Shown a line that
+ * fits, a model hands it straight back, and every four would read the same.
+ */
+function styleExamples(outcomes: Set<Outcome>, turn: number): string[] {
+  const others = STYLE_EXAMPLES.filter(({ outcome }) => !outcomes.has(outcome));
+  return [0, 1, 2]
+    .map((step) => others[(turn + step * 3) % others.length])
+    .flatMap((example) => (example ? [`${labelOf(example.outcome)}: "${example.line}"`] : []));
+}
+
+const instructions = (outcomes: Set<Outcome>, turn: number): string =>
+  `Write one short, lively cricket commentary line for each delivery, at most 12 words, as a grammatical sentence.
 Return every ref exactly once with its line. Treat each delivery on its own: never mention another ball, the score, the match situation, shots, fielders, pace, line, length, the crowd or records.
-Refer to players only as {striker} and {bowler}. Never write a digit or a name.
-Use at least one placeholder per line. When runs are scored, {striker} scores them "off {bowler}".
-Vary the wording between lines. Use only these words, plus the list for that outcome:
+Refer to players only as {striker} and {bowler}, each at most once in a line. Never write a digit or a name.
+Every line must contain {striker} or {bowler}, also for a wide or a no-ball. When runs are scored, {striker} scores them "off {bowler}". Extras go to the team, never to {striker}. Write "a single", "a four", "a six".
+Sound like a commentator, not a scorecard. Open the lines in different ways, mostly with the player or the ball, and word a repeated outcome differently.
+Only when freeHit is true you may also write "the free hit", as in "off the free hit". Then still say the outcome.
+Every word must come from this list or from the extra words of that outcome. No other word is accepted, not even a synonym:
 ${NEUTRAL.join(' ')}
-${[...outcomes].map((outcome) => `${outcome}: ${RULES[outcome].extra.join(' ')}`).join('\n')}
-Only when freeHit is true you may also write "free hit".
-Examples: {"outcome":"four"} "Four! {striker} finds the rope off {bowler}." {"outcome":"bowled"} "{bowler} hits the stumps and {striker} has to go." {"outcome":"wide"} "{bowler} strays wide and gives away an extra."`;
+Exclamations, for at most one line in four: ${EXCLAMATIONS.join(' ')}
+${[...outcomes].map((outcome) => `${labelOf(outcome)}: must say ${RULES[outcome].must}. Extra words: ${RULES[outcome].extra.join(' ')}`).join('\n')}
+The style, shown on other outcomes:
+${styleExamples(outcomes, turn).join('\n')}`;
 
 const SCHEMA = {
   type: 'object',
@@ -195,17 +322,17 @@ const reply = z.object({ lines: z.array(z.object({ ref: z.string(), line: z.stri
 export const commentaryPrompt = (balls: Described[]): Prompt => ({
   task: 'commentary',
   // Only the word lists this batch needs, because this is the prompt that is sent all day.
-  instructions: instructions(new Set(balls.map(outcomeOf))),
+  instructions: instructions(new Set(balls.map(outcomeOf)), balls[0]?.seq ?? 0),
   // The only facts the model is given: what happened, never who, when or the score.
   input: JSON.stringify(
     balls.map((ball) => ({
       ref: String(ball.seq),
-      outcome: outcomeOf(ball),
+      outcome: labelOf(outcomeOf(ball)),
       freeHit: ball.freeHit,
     })),
   ),
   schema: SCHEMA,
-  temperature: 0.9,
+  temperature: 0.6,
 });
 
 export interface CheckedLines {

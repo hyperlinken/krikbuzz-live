@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { checkLines, commentaryPrompt, renderLine } from '../../apps/server/src/ai/commentary.ts';
+import {
+  checkLines,
+  commentaryPrompt,
+  renderLine,
+  STYLE_EXAMPLES,
+} from '../../apps/server/src/ai/commentary.ts';
 
 const base = { seq: 1, striker: 'Dev', bowler: 'Noor', freeHit: false, batRuns: 0 };
 const balls = {
@@ -9,7 +14,12 @@ const balls = {
   six: { ...base, kind: 'legal', batRuns: 6 },
   bowled: { ...base, kind: 'bowled' },
   wide: { ...base, kind: 'wide' },
+  noBall: { ...base, kind: 'no_ball' },
+  noBallSingle: { ...base, kind: 'no_ball', batRuns: 1 },
   noBallFour: { ...base, kind: 'no_ball', batRuns: 4 },
+  two: { ...base, kind: 'legal', batRuns: 2 },
+  three: { ...base, kind: 'legal', batRuns: 3 },
+  freeHitWide: { ...base, kind: 'wide', freeHit: true },
   freeHitSix: { ...base, kind: 'legal', batRuns: 6, freeHit: true },
 } as const;
 
@@ -45,6 +55,24 @@ describe('lines that fit the ball are published with the recorded names', () => 
       '{striker} sails the free hit over the rope for six.',
       'Dev sails the free hit over the rope for six.',
     ],
+    [
+      'four',
+      'Wow, what a four from {striker} off {bowler}!',
+      'Wow, what a four from Dev off Noor!',
+    ],
+    // Left-out articles are put back.
+    ['single', '{striker} takes single off {bowler}.', 'Dev takes a single off Noor.'],
+    ['freeHitSix', 'Six for {striker} on free hit!', 'Six for Dev on the free hit!'],
+    [
+      'noBallSingle',
+      '{bowler} oversteps, no-ball and a single for {striker}.',
+      'Noor oversteps, no-ball and a single for Dev.',
+    ],
+    [
+      'noBallFour',
+      '{bowler} oversteps, and {striker} hits the no-ball for four',
+      'Noor oversteps, and Dev hits the no-ball for four.',
+    ],
   ] as const)('%s: %s', (ball, line, text) => {
     expect(renderLine(balls[ball], line)).toEqual({ ok: true, text });
   });
@@ -71,6 +99,18 @@ describe('lines that say anything else are refused', () => {
     ['one run on a dot', 'dot', 'A dot, but {striker} takes one.'],
     ['one run on a six', 'six', '{striker} goes for six and takes one.'],
     ['a run on a dot', 'dot', '{striker} takes a run and it is not a dot.'],
+    ['a wicket on a dot', 'dot', 'No run as {bowler} bowls {striker}.'],
+    // The next four were written by a real model.
+    ['two extras on a wide', 'wide', 'That is a wide from {bowler}, extra runs!'],
+    ['a bowler off himself', 'freeHitWide', '{bowler} strays wide off {bowler} free hit.'],
+    ['a wide for the batter', 'wide', '{bowler} strays wide, extra to {striker}.'],
+    ['words in the wrong order', 'freeHitSix', '{striker} smashes six off {bowler} free hit.'],
+    ['a free hit before it is bowled', 'noBallFour', 'No-ball, four off the free hit, {striker}.'],
+    [
+      'the bowler scoring off a no-ball',
+      'noBallFour',
+      '{bowler} oversteps and hits a no-ball four.',
+    ],
     ['an unknown placeholder', 'dot', '{fielder} stays quiet, no run.'],
     ['two lines', 'dot', 'No run for {striker}.\nWhat a ball.'],
     ['markup', 'dot', '<b>No run</b> for {striker}.'],
@@ -78,6 +118,30 @@ describe('lines that say anything else are refused', () => {
   ] as const)('%s', (_, ball, line) => {
     expect(renderLine(balls[ball], line).ok).toBe(false);
   });
+});
+
+test('the style examples keep the rules they teach', () => {
+  const { noBall, noBallSingle, noBallFour, ...rest } = balls;
+  const ballFor = {
+    ...rest,
+    no_ball: noBall,
+    no_ball_single: noBallSingle,
+    no_ball_four: noBallFour,
+  };
+  const refused = STYLE_EXAMPLES.map(({ outcome, line }) => ({
+    line,
+    result: renderLine(ballFor[outcome], line),
+  })).filter(({ result }) => !result.ok);
+  expect(refused).toEqual([]);
+});
+
+test('the model is not shown a line it could hand straight back', () => {
+  for (let seq = 1; seq <= 30; seq += 1) {
+    const { instructions } = commentaryPrompt([{ ...balls.four, seq }]);
+    const shown = STYLE_EXAMPLES.filter(({ line }) => instructions.includes(line));
+    expect(shown).toHaveLength(3);
+    expect(shown.map(({ outcome }) => outcome)).not.toContain('four');
+  }
 });
 
 test('one bad line in a batch costs only that line', () => {
@@ -117,4 +181,6 @@ test('the model is told the outcome and nothing about who, when or the score', (
   const { instructions, input } = commentaryPrompt([{ ...balls.six, seq: 7 }]);
   expect(JSON.parse(input)).toEqual([{ ref: '7', outcome: 'six', freeHit: false }]);
   expect(instructions).not.toMatch(/\bDev\b|\bNoor\b/);
+  // The model copies the outcome's spelling, so it is given the one a line may use.
+  expect(commentaryPrompt([balls.noBallFour]).input).toContain('"no-ball and a four"');
 });

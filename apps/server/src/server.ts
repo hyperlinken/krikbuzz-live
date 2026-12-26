@@ -103,7 +103,11 @@ export async function createReplica(config: Config, log: Logger): Promise<Replic
           pool,
           hub,
           ask: new AskService({ pool, model, log, timeoutMs: config.AI_TIMEOUT_MS }),
-          moderator: new Moderator({ model, log, timeoutMs: config.AI_TIMEOUT_MS }),
+          moderator: new Moderator({
+            model: createModel(config, config.AI_MODEL_CHAT),
+            log,
+            timeoutMs: config.AI_TIMEOUT_MS,
+          }),
           log,
           ballIntervalMs: config.BALL_INTERVAL_MS,
           idlePauseMinutes: config.IDLE_PAUSE_MINUTES,

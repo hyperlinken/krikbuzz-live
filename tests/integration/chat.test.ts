@@ -120,7 +120,8 @@ describe('moderation', () => {
 
   test.each([
     ['an outage', { status: 500 }],
-    ['no quota', { status: 429, retryAfter: 3 }],
+    // Told to come back in a moment, so the tests after this one are not turned away.
+    ['no quota', { status: 429, retryAfter: 0.01 }],
     ['words instead of JSON', { content: 'Sure! I would allow it.' }],
     ['a verdict that contradicts itself', { json: { decision: 'allow', category: 'hate' } }],
     ['an empty reply', { content: '' }],

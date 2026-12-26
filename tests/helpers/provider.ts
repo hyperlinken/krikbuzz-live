@@ -40,9 +40,9 @@ const LINES: Record<string, string> = {
   six: 'Six! {striker} clears the rope off {bowler}.',
   bowled: 'Bowled! {bowler} hits the stumps and {striker} has to go.',
   wide: '{bowler} strays wide and gives away an extra.',
-  no_ball: 'No-ball from {bowler}, and a free hit follows.',
-  no_ball_single: 'No-ball from {bowler}, and {striker} takes a single off it too.',
-  no_ball_four: 'No-ball from {bowler}, and {striker} finds the rope for four.',
+  'no-ball': 'No-ball from {bowler}, and a free hit follows.',
+  'no-ball and a single': 'No-ball from {bowler}, and {striker} takes a single off it too.',
+  'no-ball and a four': 'No-ball from {bowler}, and {striker} finds the rope for four.',
 };
 
 const QUESTIONS: Array<[RegExp, Record<string, unknown>]> = [

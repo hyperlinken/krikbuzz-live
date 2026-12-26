@@ -308,7 +308,11 @@ export function createWorker(
   });
   const worker = new Worker({
     pool,
-    model: createModel(config),
+    // Summaries lean on the commentary model first, which leaves the other one for Ask.
+    model: createModel(
+      config,
+      [config.AI_MODEL_COMMENTARY, config.AI_MODEL].filter(Boolean).join(','),
+    ),
     commentaryModel: createModel(config, config.AI_MODEL_COMMENTARY),
     log,
     onEvents,
