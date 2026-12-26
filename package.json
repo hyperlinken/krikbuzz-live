@@ -28,6 +28,7 @@
     "check:ai": "node scripts/check-ai.ts",
     "test:live": "node scripts/live-probe.ts",
     "test:replay": "node scripts/replay-probe.ts",
+    "test:idle": "node scripts/idle-check.ts",
     "test:replicas": "node scripts/replica-drill.ts",
     "test:outage": "node scripts/ai-outage-drill.ts",
     "test:history": "node scripts/history-check.ts"

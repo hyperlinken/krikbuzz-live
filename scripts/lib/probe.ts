@@ -119,6 +119,14 @@ interface Diagnostics {
   sockets: { sockets: number; bufferedBytes: number };
 }
 
+/** The server's own figures, or null when they cannot be read. Only an admin may see them. */
+export async function readDiagnostics(base: string, token: string): Promise<Diagnostics | null> {
+  const response = await fetch(new URL('/api/admin/diagnostics', base), {
+    headers: { authorization: `Bearer ${token}` },
+  }).catch(() => null);
+  return response?.ok ? ((await response.json()) as Diagnostics) : null;
+}
+
 const SAMPLE_EVERY_MS = 5000;
 
 /** Samples the server's own figures during a run. Without an admin token it reports nothing. */
@@ -126,10 +134,8 @@ export function watchServer(base: string, token: string | undefined) {
   const samples: Diagnostics[] = [];
   let failed = 0;
   const sample = async () => {
-    const response = await fetch(new URL('/api/admin/diagnostics', base), {
-      headers: { authorization: `Bearer ${token}` },
-    }).catch(() => null);
-    if (response?.ok) samples.push((await response.json()) as Diagnostics);
+    const diagnostics = token ? await readDiagnostics(base, token) : null;
+    if (diagnostics) samples.push(diagnostics);
     else failed += 1;
   };
   const first = token ? sample() : null;
