@@ -16,6 +16,7 @@
     "db:seed": "node apps/server/src/cli/seed.ts",
     "admin:create": "node apps/server/src/cli/create-admin.ts",
     "build": "pnpm --filter @krikbuzz/web build",
+    "build:vercel": "node scripts/build-vercel.ts",
     "start": "node apps/server/src/main.ts",
     "worker": "node apps/server/src/worker.ts",
     "lint": "biome check .",
@@ -46,6 +47,7 @@
     "embedded-postgres": "18.7.0-beta.19",
     "pg": "8.23.1",
     "redis": "6.4.0",
+    "rolldown": "1.6.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2",
     "ws": "8.23.4"

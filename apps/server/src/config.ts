@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { z } from 'zod';
+import { fromRoot } from './root.ts';
 
 const flag = (fallback: boolean) =>
   z
@@ -35,10 +35,16 @@ const environment = z.object({
   PORT: integer(3000, 0, 65_535),
   DATABASE_URL: z.string().trim().default(''),
   DATABASE_POOL_SIZE: integer(10, 2, 100),
+  /** DATABASE_URL is a transaction pooler such as PgBouncer. Migrations then run elsewhere. */
+  DATABASE_POOLED: flag(false),
   RUN_MIGRATIONS: flag(true),
   PUBLIC_ORIGIN: optional,
   WS_ALLOWED_ORIGINS: origins,
   WS_MAX_CONNECTIONS: integer(5000, 1, 1_000_000),
+  /** Asks each fan to reconnect after this long, for hosts that cut long connections. 0 never does. */
+  WS_MAX_AGE_SECONDS: integer(0, 0, 86_400),
+  /** The page lets go of the match after this long without a touch or a key. 0 never does. */
+  IDLE_PAUSE_MINUTES: integer(0, 0, 1440),
   /** How many reverse proxies sit in front, so that client addresses are read correctly. */
   TRUST_PROXY: integer(0, 0, 10),
   SIMULATOR_ENABLED: flag(true),
@@ -62,6 +68,13 @@ const environment = z.object({
 
 export type Config = z.output<typeof environment>;
 
+/** Render and Vercel announce the public address, so nobody has to copy it by hand. */
+function addressFromHost(source: NodeJS.ProcessEnv): string | undefined {
+  const { RENDER_EXTERNAL_URL, VERCEL_PROJECT_PRODUCTION_URL } = source;
+  if (RENDER_EXTERNAL_URL) return RENDER_EXTERNAL_URL;
+  return VERCEL_PROJECT_PRODUCTION_URL && `https://${VERCEL_PROJECT_PRODUCTION_URL}`;
+}
+
 /** Reads and checks the environment once at start-up. Stops with every problem listed at once. */
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const parsed = environment
@@ -70,6 +83,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
         context.addIssue({ code: 'custom', path: [name], message });
       if (!env.DATABASE_URL) {
         fail('DATABASE_URL', 'is required, e.g. postgres://user:password@host/krikbuzz');
+      }
+      if (env.DATABASE_POOLED && env.RUN_MIGRATIONS) {
+        fail('RUN_MIGRATIONS', 'must be false when DATABASE_POOLED is true');
       }
       if (env.AI_PROVIDER !== 'none') {
         if (!env.AI_API_KEY) fail('AI_API_KEY', `is required for ${env.AI_PROVIDER}`);
@@ -85,8 +101,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
         fail('PUBLIC_ORIGIN', 'is required in production, e.g. https://krikbuzz.example');
       }
     })
-    // Render sets its own name for the public address, so nobody has to copy it by hand.
-    .safeParse({ ...source, PUBLIC_ORIGIN: source.PUBLIC_ORIGIN || source.RENDER_EXTERNAL_URL });
+    .safeParse({ ...source, PUBLIC_ORIGIN: source.PUBLIC_ORIGIN || addressFromHost(source) });
   if (parsed.success) return parsed.data;
   const problems = parsed.error.issues.map(
     (issue) => `  ${issue.path.join('.')}: ${issue.message}`,
@@ -96,6 +111,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
 
 /** Loads .env from the repository root if there is one. Real environment variables win. */
 export function loadEnvFile(): void {
-  const file = path.resolve(import.meta.dirname, '../../../.env');
+  const file = fromRoot('.env');
   if (existsSync(file)) process.loadEnvFile(file);
 }

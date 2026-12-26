@@ -6,6 +6,7 @@
       "!**/dist",
       "!**/node_modules",
       "!.local",
+      "!.vercel",
       "!docs/evidence",
       "!tests/fixtures",
       "!Krikbuzz-*"

@@ -29,6 +29,7 @@ export interface Feed {
   previousGame: { cycleId: number; text: string } | null;
   summaries: InningsSummary[];
   ballIntervalMs: number;
+  idlePauseMinutes: number;
   /** Balls that arrived ahead of a gap. They stay out of the score until the gap is filled. */
   early: BallEvent[];
 }

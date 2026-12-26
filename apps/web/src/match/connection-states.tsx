@@ -5,10 +5,20 @@ import { Problem, SkeletonRows } from '../ui/notice.tsx';
 /** Appears when the score on screen may be old. A single quick retry is not worth a banner. */
 export function StaleBanner() {
   const { feed, link, online, asOf, failures } = useLive();
+  const match = useLiveMatch();
+  const isPaused = link === 'paused';
   const isStale = feed && asOf !== null && link !== 'live' && (!online || failures > 1);
   return (
     <div role="status">
-      {isStale && (
+      {isPaused && (
+        <p className="stale">
+          <strong>Paused</strong> while you were away.{' '}
+          <button type="button" onClick={() => match.resume()}>
+            Continue
+          </button>
+        </p>
+      )}
+      {isStale && !isPaused && (
         <p className="stale">
           <strong>{online ? 'Reconnecting' : 'Offline'}</strong> · saved at {timeOf(asOf)}
         </p>

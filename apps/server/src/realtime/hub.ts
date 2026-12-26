@@ -23,6 +23,8 @@ export interface HubOptions {
   /** Browser origins allowed to open the socket, besides this host. `*` allows any. */
   allowedOrigins: string[];
   maxConnections: number;
+  /** Every socket is asked to reconnect after this long. 0 leaves them open. */
+  maxAgeMs: number;
 }
 
 /** Owns this replica's sockets. Rooms do the sending. */
@@ -55,10 +57,15 @@ export class Hub {
   attach(server: Server): void {
     server.on('upgrade', (request, socket, head) => {
       socket.on('error', () => socket.destroy());
-      this.#upgrade(request, socket, head).catch((error: unknown) => {
-        this.#options.log.error({ err: error }, 'upgrade failed');
-        refuse(socket, 'UNAVAILABLE', 'Try again shortly.');
-      });
+      this.upgrade(request, socket, head);
+    });
+  }
+
+  /** Turns one upgrade request into a fan, or refuses it. */
+  upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): void {
+    this.#upgrade(request, socket, head).catch((error: unknown) => {
+      this.#options.log.error({ err: error }, 'upgrade failed');
+      refuse(socket, 'UNAVAILABLE', 'Try again shortly.');
     });
   }
 
@@ -141,7 +148,11 @@ export class Hub {
     ws.on('error', () => ws.terminate());
     const room = this.#room(matchId);
     const joining = room.join(ws, since);
+    const { maxAgeMs } = this.#options;
+    const retire = () => ws.close(WS_CLOSE.renew, 'reconnect with your last seq');
+    const age = maxAgeMs > 0 ? setTimeout(retire, maxAgeMs) : undefined;
     ws.on('close', () => {
+      clearTimeout(age);
       joining.then((subscriber) => room.leave(subscriber)).catch(() => {});
       this.#retireSoon(room);
     });

@@ -42,8 +42,11 @@ export async function readSummaries(
   return rows;
 }
 
+/** Settings the page needs in order to know what is normal here. */
+export type Pace = Pick<MatchSnapshot, 'ballIntervalMs' | 'idlePauseMinutes'>;
+
 /** Score, feed and prediction target as they stood at one instant, read in one transaction. */
-function readSnapshot(pool: Pool, matchId: string, ballIntervalMs: number): Promise<MatchSnapshot> {
+function readSnapshot(pool: Pool, matchId: string, pace: Pace): Promise<MatchSnapshot> {
   return withTransaction(
     pool,
     async (client) => {
@@ -77,7 +80,7 @@ function readSnapshot(pool: Pool, matchId: string, ballIntervalMs: number): Prom
         openPrediction: openTarget(row.state),
         previousGame: text ? { cycleId: cycleId - 1, text } : null,
         summaries: await readSummaries(client, matchId, cycleId - 1),
-        ballIntervalMs,
+        ...pace,
       };
     },
     SNAPSHOT_READ,
@@ -85,12 +88,12 @@ function readSnapshot(pool: Pool, matchId: string, ballIntervalMs: number): Prom
 }
 
 /** Serves snapshots, collapsing a crowd of simultaneous first visits into one database read. */
-export function createSnapshotReader(pool: Pool, ballIntervalMs: number) {
+export function createSnapshotReader(pool: Pool, pace: Pace) {
   const shared = new Map<string, Promise<MatchSnapshot>>();
   return (matchId: string): Promise<MatchSnapshot> => {
     const current = shared.get(matchId);
     if (current) return current;
-    const reading = readSnapshot(pool, matchId, ballIntervalMs);
+    const reading = readSnapshot(pool, matchId, pace);
     shared.set(matchId, reading);
     setTimeout(() => shared.delete(matchId), SHARE_MS).unref();
     reading.catch(() => shared.delete(matchId));

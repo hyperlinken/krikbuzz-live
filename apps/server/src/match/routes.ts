@@ -39,6 +39,7 @@ export interface MatchRoutesOptions {
   moderator: Moderator;
   log: Logger;
   ballIntervalMs: number;
+  idlePauseMinutes: number;
   /** Called whenever someone reads or uses a match. */
   onVisit: () => void;
 }
@@ -53,8 +54,8 @@ function readCursor(request: Request, name: string): number | undefined {
 }
 
 export function matchRoutes(options: MatchRoutesOptions): Router {
-  const { pool, hub, ask, moderator, log, ballIntervalMs, onVisit } = options;
-  const readSnapshot = createSnapshotReader(pool, ballIntervalMs);
+  const { pool, hub, ask, moderator, log, ballIntervalMs, idlePauseMinutes, onVisit } = options;
+  const readSnapshot = createSnapshotReader(pool, { ballIntervalMs, idlePauseMinutes });
   const router = Router();
   router.use((_request, _response, next) => {
     onVisit();

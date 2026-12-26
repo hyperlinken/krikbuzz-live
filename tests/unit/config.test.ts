@@ -23,6 +23,17 @@ test('the address a host provides is used unless one is set', () => {
   );
 });
 
+test('Vercel names the public address without https', () => {
+  const host = { DATABASE_URL, NODE_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'c.example' };
+  expect(loadConfig(host).PUBLIC_ORIGIN).toBe('https://c.example');
+});
+
+test('migrations cannot be sent through a pooler', () => {
+  const env = { DATABASE_URL, DATABASE_POOLED: 'true' };
+  expect(() => loadConfig(env)).toThrow('RUN_MIGRATIONS');
+  expect(loadConfig({ ...env, RUN_MIGRATIONS: 'false' }).DATABASE_POOLED).toBe(true);
+});
+
 test('a separate worker cannot know whether anyone is watching', () => {
   const env = { DATABASE_URL, AI_COMMENTARY_ALWAYS: 'false' };
   expect(loadConfig(env).AI_COMMENTARY_ALWAYS).toBe(false);

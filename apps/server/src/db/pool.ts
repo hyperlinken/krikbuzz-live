@@ -25,10 +25,23 @@ export interface PoolOptions {
   max: number;
   /** Shown in pg_stat_activity, so a stuck connection can be traced to its owner. */
   name: string;
+  /** The address is a transaction pooler. It refuses `options`, so the role holds the limits. */
+  pooled?: boolean;
   onError?: (error: Error) => void;
 }
 
-export function createPool({ url, max, name, onError }: PoolOptions): Pool {
+/** No request should ever hold a lock or a connection this long. */
+const LIMITS = { statement_timeout: 15_000, idle_in_transaction_session_timeout: 15_000 };
+
+/** Gives every later connection of this role the limits, for use with a pooler. */
+export async function limitRole(pool: Pool): Promise<void> {
+  for (const [setting, ms] of Object.entries(LIMITS)) {
+    await pool.query(`ALTER ROLE CURRENT_USER SET ${setting} = ${ms}`);
+  }
+}
+
+export function createPool({ url, max, name, pooled, onError }: PoolOptions): Pool {
+  const options = Object.entries(LIMITS).map(([setting, ms]) => `-c ${setting}=${ms}`);
   const pool = new pg.Pool({
     connectionString: url,
     max,
@@ -37,8 +50,7 @@ export function createPool({ url, max, name, onError }: PoolOptions): Pool {
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
     keepAlive: true,
-    // No request should ever hold a lock or a connection this long.
-    options: '-c statement_timeout=15000 -c idle_in_transaction_session_timeout=15000',
+    ...(pooled ? {} : { options: options.join(' ') }),
   });
   // An idle connection dropping is routine (failover, restart). The next query reconnects.
   pool.on('error', (error) => onError?.(error));

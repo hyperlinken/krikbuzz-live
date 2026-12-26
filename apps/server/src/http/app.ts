@@ -5,11 +5,12 @@ import type { Express, RequestHandler } from 'express';
 import express from 'express';
 import helmet from 'helmet';
 import type { Logger } from '../log.ts';
+import { fromRoot } from '../root.ts';
 import { errorHandler, notFound } from './errors.ts';
 
-const WEB_ROOT = path.resolve(import.meta.dirname, '../../../web/dist');
+const WEB_ROOT = fromRoot('apps/web/dist');
 
-const securityHeaders = helmet({
+export const securityHeaders = helmet({
   contentSecurityPolicy: {
     useDefaults: false,
     directives: {

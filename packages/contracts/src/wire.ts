@@ -257,6 +257,8 @@ export interface MatchSnapshot {
   previousGame: { cycleId: number; text: string } | null;
   summaries: InningsSummary[];
   ballIntervalMs: number;
+  /** The page lets go of the match after this long without a touch or a key. 0 never does. */
+  idlePauseMinutes: number;
 }
 
 /** The card exactly as it stood after one ball, used as evidence for an Ask answer. */

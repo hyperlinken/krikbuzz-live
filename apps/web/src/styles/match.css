@@ -140,6 +140,12 @@
   text-align: center;
 }
 
+.stale button {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* The score */
 
 .hero {

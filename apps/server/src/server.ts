@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { DEMO_MATCH_ID } from '@krikbuzz/contracts';
+import type { Express } from 'express';
 import { AskService } from './ai/ask/service.ts';
 import { createModel } from './ai/model.ts';
 import { createWorker } from './ai/worker.ts';
@@ -25,16 +26,24 @@ const SHUTDOWN_GRACE_MS = 5000;
 /** Reading a match over HTTP counts as watching it for this long. */
 const VISIT_MS = 120_000;
 
-export interface RunningServer {
-  port: number;
-  close: () => Promise<void>;
+export interface Replica {
+  app: Express;
+  hub: Hub;
+  /** `drained` runs once the fans are gone, and the database stays open until it resolves. */
+  close: (drained?: () => Promise<void>) => Promise<void>;
 }
 
-/** Builds and starts one replica: HTTP, sockets, the ball timer and, by default, the AI worker. */
-export async function startServer(config: Config, log: Logger): Promise<RunningServer> {
+/** Builds one replica and starts its ball timer and, by default, its AI worker. */
+export async function createReplica(config: Config, log: Logger): Promise<Replica> {
   const onError = (error: Error) => log.warn({ err: error }, 'idle database connection lost');
   const connect = (name: string, max: number) =>
-    createPool({ url: config.DATABASE_URL, name, max, onError });
+    createPool({
+      url: config.DATABASE_URL,
+      pooled: config.DATABASE_POOLED,
+      name,
+      max,
+      onError,
+    });
   const pool = connect('api', config.DATABASE_POOL_SIZE);
   const feedPool = connect('feed', FEED_CONNECTIONS);
 
@@ -53,6 +62,7 @@ export async function startServer(config: Config, log: Logger): Promise<RunningS
     log,
     allowedOrigins: [...config.WS_ALLOWED_ORIGINS, config.PUBLIC_ORIGIN ?? []].flat(),
     maxConnections: config.WS_MAX_CONNECTIONS,
+    maxAgeMs: config.WS_MAX_AGE_SECONDS * 1000,
   });
   if (config.REDIS_URL) {
     const bus = await createRedisBus({
@@ -96,6 +106,7 @@ export async function startServer(config: Config, log: Logger): Promise<RunningS
           moderator: new Moderator({ model, log, timeoutMs: config.AI_TIMEOUT_MS }),
           log,
           ballIntervalMs: config.BALL_INTERVAL_MS,
+          idlePauseMinutes: config.IDLE_PAUSE_MINUTES,
           onVisit: () => {
             lastVisit = Date.now();
           },
@@ -103,31 +114,51 @@ export async function startServer(config: Config, log: Logger): Promise<RunningS
       ],
     ],
   });
-  const server = createServer(app);
+  scheduler?.start();
+  worker?.start();
+
+  return {
+    app,
+    hub,
+    close: async (drained) => {
+      // The last ball is committed and announced before any fan is told to reconnect.
+      await scheduler?.stop();
+      await hub.close();
+      await Promise.all([drained?.(), worker?.stop()]);
+      await Promise.all([pool.end(), feedPool.end()]);
+      log.info('stopped');
+    },
+  };
+}
+
+export interface RunningServer {
+  port: number;
+  close: () => Promise<void>;
+}
+
+/** Runs one replica behind its own HTTP server, for as long as the process lives. */
+export async function startServer(config: Config, log: Logger): Promise<RunningServer> {
+  const replica = await createReplica(config, log);
+  const server = createServer(replica.app);
   // Longer than common proxy idle timeouts, so the proxy is always the side that hangs up.
   server.keepAliveTimeout = 75_000;
-  hub.attach(server);
+  replica.hub.attach(server);
   server.listen(config.PORT, config.HOST);
   await once(server, 'listening');
   const { port } = server.address() as AddressInfo;
-  scheduler?.start();
-  worker?.start();
   log.info({ port }, 'ready');
 
   return {
     port,
     close: async () => {
-      // The last ball is committed and announced before any fan is told to reconnect.
-      await scheduler?.stop();
       const closed = once(server, 'close');
       server.close();
-      await hub.close();
-      server.closeIdleConnections();
-      const timer = setTimeout(() => server.closeAllConnections(), SHUTDOWN_GRACE_MS);
-      await Promise.all([closed, worker?.stop()]);
-      clearTimeout(timer);
-      await Promise.all([pool.end(), feedPool.end()]);
-      log.info('stopped');
+      await replica.close(async () => {
+        server.closeIdleConnections();
+        const timer = setTimeout(() => server.closeAllConnections(), SHUTDOWN_GRACE_MS);
+        await closed;
+        clearTimeout(timer);
+      });
     },
   };
 }

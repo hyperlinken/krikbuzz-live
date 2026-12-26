@@ -8,6 +8,7 @@ import { Logo } from '../ui/icons.tsx';
 function statusOf({ link, online, failures }: LiveState): { state: string; label: string } {
   if (!online) return { state: 'offline', label: 'Offline' };
   if (link === 'live') return { state: 'live', label: 'Live demo' };
+  if (link === 'paused') return { state: 'offline', label: 'Paused' };
   return { state: 'waiting', label: failures > 0 ? 'Reconnecting' : 'Connecting' };
 }
 

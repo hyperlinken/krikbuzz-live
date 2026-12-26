@@ -47,4 +47,6 @@ export const WS_CLOSE = {
   retry: 1013,
   /** The server is restarting. Reconnect with the last applied seq. */
   restarting: 1012,
+  /** This connection has reached its age limit. Reconnect at once with the last applied seq. */
+  renew: 4000,
 } as const;

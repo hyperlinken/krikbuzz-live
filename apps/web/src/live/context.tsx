@@ -32,6 +32,9 @@ function createLiveMatch(queries: QueryClient): LiveMatch {
   });
 }
 
+/** Signs that somebody is there. Not `scroll`, which also fires when new balls move the page. */
+const TOUCHES = ['pointerdown', 'keydown', 'wheel', 'focus'] as const;
+
 const LiveContext = createContext<LiveMatch | null>(null);
 
 /** Owns the one live connection for the whole page, whatever is on screen. */
@@ -41,20 +44,24 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void match.start();
-    const resume = () => match.resume();
+    if (document.visibilityState === 'hidden') match.hide();
+    const touch = () => match.touch();
+    const found = () => match.foundNetwork();
     // Fires on every load too. It only matters when the page returns from the back-forward cache.
     const restored = (event: PageTransitionEvent) => event.persisted && match.resume();
     const lost = () => match.lostNetwork();
     const visibility = () => {
       if (document.visibilityState === 'visible') match.resume();
-      else match.save();
+      else match.hide();
     };
-    window.addEventListener('online', resume);
+    for (const type of TOUCHES) window.addEventListener(type, touch, { passive: true });
+    window.addEventListener('online', found);
     window.addEventListener('offline', lost);
     window.addEventListener('pageshow', restored);
     document.addEventListener('visibilitychange', visibility);
     return () => {
-      window.removeEventListener('online', resume);
+      for (const type of TOUCHES) window.removeEventListener(type, touch);
+      window.removeEventListener('online', found);
       window.removeEventListener('offline', lost);
       window.removeEventListener('pageshow', restored);
       document.removeEventListener('visibilitychange', visibility);

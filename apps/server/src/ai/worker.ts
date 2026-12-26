@@ -297,6 +297,7 @@ export function createWorker(
 ) {
   const pool = createPool({
     url: config.DATABASE_URL,
+    pooled: config.DATABASE_POOLED,
     name: 'worker',
     max: 3,
     onError: (error) => log.warn({ err: error }, 'idle database connection lost'),

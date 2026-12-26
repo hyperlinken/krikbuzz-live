@@ -2,10 +2,13 @@ import { loadEnvFile } from '../config.ts';
 import type { Pool } from '../db/pool.ts';
 import { createPool } from '../db/pool.ts';
 
-/** Runs one command against DATABASE_URL and closes the connection afterwards. */
+/**
+ * Runs one command against the database and closes the connection afterwards. A host that offers
+ * a pooler and a direct address, as Neon does through Vercel, gets the direct one used here.
+ */
 export async function withDatabase(work: (pool: Pool) => Promise<void>): Promise<void> {
   loadEnvFile();
-  const url = process.env.DATABASE_URL;
+  const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!url) {
     console.error('DATABASE_URL is not set. Copy .env.example to .env, or export it.');
     process.exit(1);

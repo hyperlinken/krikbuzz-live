@@ -1,0 +1,16 @@
+# Only what the build needs is uploaded. Nothing private may be added to this list by accident,
+# so everything is left out first.
+/*
+!/apps
+!/db
+!/packages
+!/scripts
+!/.npmrc
+!/package.json
+!/pnpm-lock.yaml
+!/pnpm-workspace.yaml
+!/tsconfig.base.json
+!/vercel.json
+node_modules
+dist
+.env*

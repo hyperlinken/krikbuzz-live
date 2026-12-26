@@ -1,4 +1,5 @@
 import type { BallEvent, MatchSnapshot, ServerEvent, StoredBall } from '@krikbuzz/contracts';
+import { WS_CLOSE } from '@krikbuzz/contracts';
 import { applyBall, describeBall, TEAMS } from '@krikbuzz/cricket';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Feed } from '../../apps/web/src/live/feed.ts';
@@ -41,6 +42,7 @@ function snapshotAt(seq: number): MatchSnapshot {
     previousGame: null,
     summaries: [],
     ballIntervalMs: 2400,
+    idlePauseMinutes: 0,
   };
 }
 const feedAt = (seq: number): Feed => fromSnapshot(snapshotAt(seq));
@@ -107,8 +109,8 @@ class FakeSocket implements LiveSocket {
   sync(throughSeq: number): void {
     this.send({ type: 'sync', matchId: 'demo', throughSeq });
   }
-  fail(): void {
-    this.onclose?.();
+  fail(code = 1006): void {
+    this.onclose?.({ code });
   }
   close(): void {
     this.closed = true;
@@ -349,5 +351,101 @@ describe('the connection', () => {
     expect(saves[0]?.feed.lastSeq).toBe(6);
     expect(saves[0]?.feed.scorecard?.throughSeq).toBe(6);
     expect(socket().closed).toBe(true);
+  });
+
+  test('a connection that is only renewed never looks broken', async () => {
+    const { match, sockets, socket } = setup();
+    await match.start();
+    socket().sync(5);
+    const links: string[] = [];
+    match.subscribe(() => links.push(match.getState().link));
+    socket().fail(WS_CLOSE.renew);
+    await settle();
+    expect(sockets).toHaveLength(2);
+    expect(socket().since).toBe(5);
+    socket().send(at(6), at(7), at(8));
+    socket().sync(8);
+    expect(match.getState()).toMatchObject({ link: 'live', failures: 0, recap: null });
+    expect(match.getState().feed?.lastSeq).toBe(8);
+    expect(new Set(links)).toEqual(new Set(['live']));
+  });
+
+  test('a renewal that fails is an ordinary drop', async () => {
+    const { match, socket } = setup();
+    await match.start();
+    socket().sync(5);
+    socket().fail(WS_CLOSE.renew);
+    await settle();
+    socket().fail();
+    expect(match.getState()).toMatchObject({ link: 'reconnecting', failures: 1 });
+  });
+});
+
+describe('a page nobody is using', () => {
+  const MINUTE = 60_000;
+  /** Keeps balls coming, as the server does, so that only the idle rule can end the connection. */
+  const watchFor = async (socket: () => FakeSocket, ms: number) => {
+    for (let passed = 0; passed < ms; passed += 5000) {
+      await vi.advanceTimersByTimeAsync(5000);
+      if (!socket().closed) socket().sync(5);
+    }
+  };
+  const start = async (idlePauseMinutes: number) => {
+    const fan = setup();
+    fan.deps.readState.mockResolvedValue({ ...snapshotAt(5), idlePauseMinutes });
+    await fan.match.start();
+    fan.socket().sync(5);
+    return fan;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 0, 1) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('lets go of the match, and comes back at the first touch with what was missed', async () => {
+    const { match, sockets, socket } = await start(30);
+    await watchFor(socket, 20 * MINUTE);
+    match.touch();
+    await watchFor(socket, 29 * MINUTE);
+    expect(match.getState().link).toBe('live');
+    await watchFor(socket, 2 * MINUTE);
+    expect(match.getState()).toMatchObject({ link: 'paused', failures: 0 });
+    expect(socket().closed).toBe(true);
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
+    expect(sockets).toHaveLength(1);
+
+    match.touch();
+    await settle();
+    expect(sockets).toHaveLength(2);
+    socket().send(at(6), at(7));
+    socket().sync(7);
+    expect(match.getState()).toMatchObject({ link: 'live', recap: { from: 6, to: 7 } });
+  });
+
+  test('a page in the background is let go sooner, and returns when it is seen again', async () => {
+    const { match, sockets, socket } = await start(30);
+    match.hide();
+    await watchFor(socket, 0.5 * MINUTE);
+    expect(match.getState().link).toBe('live');
+    await watchFor(socket, MINUTE);
+    expect(match.getState().link).toBe('paused');
+    match.foundNetwork();
+    match.lostNetwork();
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(sockets).toHaveLength(1);
+    match.resume();
+    await settle();
+    expect(sockets).toHaveLength(2);
+  });
+
+  test('stays connected for good where the server does not ask for this', async () => {
+    const { match, socket, sockets } = await start(0);
+    match.hide();
+    await watchFor(socket, 120 * MINUTE);
+    expect(match.getState().link).toBe('live');
+    expect(sockets).toHaveLength(1);
   });
 });

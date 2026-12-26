@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fromRoot } from '../root.ts';
 import type { Pool } from './pool.ts';
 
-const DIRECTORY = path.resolve(import.meta.dirname, '../../../../db/migrations');
+const DIRECTORY = fromRoot('db/migrations');
 /** Any fixed number works. It only has to be the same in every process that migrates. */
 const LOCK_ID = 720_026;
 
