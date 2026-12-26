@@ -23,14 +23,14 @@ been called yet. Tests that need one use a stand-in that speaks the same protoco
 | G2 Summaries          | **pass** with a stand-in, **not run** with real AI      | `worker.test.ts`, `summary.test.ts`                 | Three different highlights for each innings, with figures from the stored balls                                |
 | Bonus: offline        | **pass**                                                | `offline.spec.ts`                                   | With the network off the page still opens with the scorecard, then catches up without a gap                    |
 | Bonus: voice          | **pass** with a stand-in, **not run** with a microphone | `voice.spec.ts`                                     | The spoken question waits in the box until the fan sends it. The answer is read aloud                          |
-| Bonus: push           | **not built**                                           |                                                     | [Why not](decisions.md#not-built-push-notifications-for-wickets)                                               |
+| Bonus: push           | **not built**                                           |                                                     | [Why not](../ARCHITECTURE.md#not-built-push-notifications-for-wickets)                                         |
 <!-- /REQUIREMENTS -->
 
 ## Measurements
 
 Each report in [evidence/](evidence/) names the commit it tested, says when it ran and holds the raw
 numbers. The 300-ball run was done on `3d20237`, before the last fix to the replay code. The others ran on
-`8a574aa`. After them, only one label on the page changed (`fb98465`).
+`8a574aa`. After them, one label on the page changed (`fb98465`), and manual balls got a lower limit.
 
 <!-- MEASUREMENTS -->
 | What                                                     | Result                                                                                                                           | Report                                                                              |
@@ -59,14 +59,14 @@ These need something that was not available here. Nothing below has been tried.
 
 ## Problems found while testing
 
-| What happened                                                                                                                            | What I did                                                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Fans coming back with an old position cost one query each for the newest block of old balls, on the few connections the ball timer needs | Every block is shared now (`638566d`). The test had missed it by using a round number of balls |
-| Ask could answer a question about one player or side with a true fact about another                                                      | It uses every name in the question or refuses (`4c5b0c1`)                                      |
-| The AI outage drill failed although the app was right. It counted a line for a ball bowled just before its fans joined                   | Fixed the count (`418b46b`)                                                                    |
-| Two browser tests failed on a busy laptop, because they raced the match                                                                  | They wait for the right moment now (`b7ce09a`)                                                 |
-| Two balls came 3.2 and 3.9 seconds after the one before, while a full browser run kept the laptop busy                                   | Not a fault in the code. A slow host can set `BALL_INTERVAL_MS=2000`                           |
-| No browser on this laptop could get a push subscription                                                                                  | Push notifications are [not built](decisions.md#not-built-push-notifications-for-wickets)      |
+| What happened                                                                                                                            | What I did                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Fans coming back with an old position cost one query each for the newest block of old balls, on the few connections the ball timer needs | Every block is shared now (`638566d`). The test had missed it by using a round number of balls  |
+| Ask could answer a question about one player or side with a true fact about another                                                      | It uses every name in the question or refuses (`4c5b0c1`)                                       |
+| The AI outage drill failed although the app was right. It counted a line for a ball bowled just before its fans joined                   | Fixed the count (`418b46b`)                                                                     |
+| Two browser tests failed on a busy laptop, because they raced the match                                                                  | They wait for the right moment now (`b7ce09a`)                                                  |
+| Two balls came 3.2 and 3.9 seconds after the one before, while a full browser run kept the laptop busy                                   | Not a fault in the code. A slow host can set `BALL_INTERVAL_MS=2000`                            |
+| No browser on this laptop could get a push subscription                                                                                  | Push notifications are [not built](../ARCHITECTURE.md#not-built-push-notifications-for-wickets) |
 
 ## Which commit did what
 

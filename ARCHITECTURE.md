@@ -1,8 +1,13 @@
-# How it works
+# Architecture
 
 One Node process serves the site, the API and the sockets, bowls the match and runs the AI worker.
 PostgreSQL holds everything that matters. You can run several of these processes side by side. Redis
 is optional and only makes them a little faster at noticing each other's balls.
+
+**On this page:** [the path of a ball](#one-ball-from-the-timer-to-a-phone) ·
+[missed balls](#why-a-returning-fan-misses-nothing) · [picks](#picks) · [chat](#chat) · [AI](#ai) ·
+[data model](#data-model) · [failures](#when-something-fails) ·
+[100,000 fans](#what-breaks-first-at-100000-fans) · [trade-offs](#trade-offs)
 
 ```mermaid
 flowchart TB
@@ -119,7 +124,64 @@ Redis carries messages like "ball 812 is stored", without the ball itself. The o
 PostgreSQL. Chat, commentary and summaries go through an ordered log in the database in the same way, so
 every fan sees them whichever instance they are on.
 
-## What is stored
+## Data model
+
+```mermaid
+erDiagram
+  matches ||--|{ cycles : "plays, one game after another"
+  cycles ||--o{ innings : has
+  innings ||--o{ overs : has
+  innings ||--o{ balls : has
+  balls ||--o| commentary : "may get an AI line"
+  innings ||--o| summaries : "ends with"
+  cycles ||--o{ predictions : "is predicted in"
+  users ||--o{ predictions : makes
+  users ||--o{ chat_messages : writes
+  users ||--o{ sessions : "signs in with"
+
+  matches {
+    text id PK
+    bigint last_seq "the last number given out"
+    jsonb state "what the next ball needs"
+    timestamptz next_due_at "when it is due"
+  }
+  balls {
+    text match_id PK
+    bigint seq PK "1, 2, 3 and so on, never restarts"
+    int cycle_id FK
+    int innings FK
+    int over_no
+    text kind "legal, wide, no_ball or bowled"
+    int bat_runs
+    int runs_after "the score after this ball"
+  }
+  predictions {
+    text match_id PK
+    int cycle_id PK
+    int innings PK
+    int over_no PK
+    uuid user_id PK
+    text bucket "0-5, 6-10 or 11+"
+    int points "10, 3 or 0"
+  }
+```
+
+A `cycle` is one game. The demo match never ends: when a game is over, the next cycle starts, and `seq`
+goes on counting. The diagram shows the columns that matter most. The full definition, with every check, is
+in [db/migrations](db/migrations).
+
+The rules that must never break are in the database, not only in the code:
+
+| Rule                                 | What enforces it                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| No ball is numbered twice or skipped | `PRIMARY KEY (match_id, seq)`, and the number comes from the locked `matches` row      |
+| Stored balls never change            | A trigger refuses every `UPDATE` and `DELETE` on `balls`                               |
+| A ball makes sense                   | Checks: a wide or no-ball is not legal and adds one run, a free hit cannot be a wicket |
+| One pick per fan per over            | The primary key of `predictions`                                                       |
+| An over is scored once               | Only `pending` picks get points, in the transaction of the last ball                   |
+| One AI line per ball                 | The primary key of `commentary`                                                        |
+
+### Every table
 
 | Table                                                | Holds                                                                |
 | ---------------------------------------------------- | -------------------------------------------------------------------- |
@@ -148,7 +210,7 @@ every fan sees them whichever instance they are on.
 Sending, not storing. One ball is about 660 bytes, or close to 1 kB with everything the network wraps
 around it. For 100,000 fans that is about 100 MB. Sending it within a second takes roughly 800 Mbit/s,
 and that is before chat. Storing the same ball is one small transaction every 2.4 seconds. These are
-estimates. What has been measured is 50 fans ([progress.md](progress.md)).
+estimates. What has been measured is 50 fans ([docs/progress.md](docs/progress.md)).
 
 | Pressure, in the order I expect it | What helps                                                                                       |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -158,3 +220,89 @@ estimates. What has been measured is 50 fans ([progress.md](progress.md)).
 | A rush of picks before an over     | They queue on the match row, and the ball writer queues with them. Use one lock per over instead |
 | Chat                               | A room of 100,000 cannot read one chat. Split it, and limit how fast it scrolls                  |
 | Scoring an over with 100,000 picks | Score in batches after the over, and show "scoring" meanwhile                                    |
+
+## Trade-offs
+
+What was chosen, and what it costs. Points where the brief and the build plan pull in different directions
+are in [docs/requirements.md](docs/requirements.md).
+
+### PostgreSQL orders the match, not Redis or a queue
+
+One locked row hands out sequence numbers. That makes gaps and double balls impossible, puts scoring in
+the same transaction as the ball, and leaves one place to look when something is wrong.
+
+It costs a ceiling: everything that changes a match goes through that row. At one ball every 2.4 seconds
+that is far away. A rush of picks would reach it first.
+
+### Being told about a ball is a hint, never the ball itself
+
+Redis Pub/Sub drops messages when a subscriber is away, so it cannot be trusted with the only copy.
+Instances only say "ball 812 is stored", and everyone reads the ball from the database. Each room also
+asks for the newest number four times a second, which finds anything a lost hint would have hidden.
+
+It costs a tiny query every 250 ms for each instance with viewers.
+
+### Plain WebSocket, not Socket.IO
+
+The brief fixes the address and the message format, and a test client must be able to connect with
+nothing but a WebSocket.
+
+It costs code. Reconnecting and catching up are written and tested here instead of coming from a library.
+
+### Random tokens in the database, not JWT
+
+Signing out and revoking work at once, and there is no signing key to leak. The page keeps its token in
+memory. Staying signed in uses a second token in a cookie that scripts cannot read.
+
+It costs one indexed lookup for each signed-in request.
+
+### All history is kept, and none of it is hidden
+
+The brief asks for every ball after `since`, so there is no limit on how far back that can go. The reply
+is streamed in pieces, so a long one does not fill the server's memory. The site never needs it, because
+it starts from a small first view.
+
+### The model picks the query and never the numbers
+
+Letting a model write SQL, or answer from a pasted scorecard, sounds more flexible. It also means that a
+wrong number looks exactly like a right one. Here a model that misreads a question can only cause a
+refusal or a true answer to a similar question.
+
+It costs range. A question outside the 17 kinds gets "I can't answer that", even if the balls could
+answer it.
+
+### Commentary is filled-in text
+
+The model writes "Four! {striker} finds the rope off {bowler}." Every other word has to be on a list that
+fits what happened. That rules out invented names, numbers and shots.
+
+It costs colour. The lines are correct and a little plain.
+
+### Chat fails closed
+
+If moderation cannot give a verdict, nothing is posted. The brief asks for moderation that blocks abuse,
+and one unchecked message in front of every fan is worse than one asked to try again.
+
+It costs availability: without a working AI key, chat is effectively closed.
+
+### One repository, one process, one image
+
+The API, the hub, the timer and the worker start together, so a small host is enough and there is one
+thing to deploy. The worker can also run on its own (`pnpm worker` with `WORKER_INLINE=false`), and more
+instances can be added without changing code.
+
+### TypeScript without a server build
+
+Node runs the server's TypeScript files directly. What is tested is exactly what runs, and stack traces
+show real line numbers. It needs Node 24 or newer.
+
+### A ball every 2.4 seconds
+
+The brief allows at most 3 seconds. That leaves 0.6 seconds for a slow moment on the server. If a load
+test on your host reports a longer gap, set `BALL_INTERVAL_MS=2000`.
+
+### Not built: push notifications for wickets
+
+They need a real push subscription from the browser vendor's service. On the machine this was built on,
+neither Edge nor Chrome could get one, so nothing could have shown that it works. It was left out rather
+than shipped untested. The two bonus features that are built are the offline scorecard and voice questions.

@@ -38,7 +38,7 @@ _Where:_ `Room.join` and `Subscriber` in `apps/server/src/realtime/room.ts`, `ap
 
 **How do you stop the AI from inventing stats?**
 
-It never gets to write one. For a question, the model only says which of our queries fits. My code checks
+It never gets to write one. For a question, the model only says which of our queries fits. The server checks
 that every player and number is really in the question, runs the query over the stored balls up to one
 fixed ball, and writes the sentence. For commentary, the model writes a line with blanks for the names,
 and any word outside a short list for that kind of ball gets it thrown away. If the stored balls cannot
@@ -65,7 +65,7 @@ over. I have measured 50 fans, and everything beyond that is an estimate.
 | What if the server stops in the middle of a ball? | Then the ball was never stored, and the next start bowls it. If it was stored but not announced, the check every 250 ms finds it                           |
 | What if the AI is slow?                           | Balls do not wait for it. They show a factual line, and the AI line replaces it later. A drill silences the provider for 15 seconds                        |
 | How does the AI line find the right ball?         | It carries the ball's number, and the database allows one line per ball                                                                                    |
-| Why does chat stop working without the AI?        | I would rather post nothing than something unchecked. Clear abuse gets a 422 either way                                                                    |
+| Why does chat stop working without the AI?        | Posting nothing is better than posting something unchecked. Abuse gets a 422 either way                                                                    |
 | How do you make an admin?                         | With a command on the server. No web address can do it, and a `role` sent during sign-up is ignored                                                        |
 | Is the match rigged for tests?                    | No. Not even an admin can choose a ball. `simulate` only bowls the next one early                                                                          |
 | What did you leave out?                           | Push notifications, because no browser here could get a subscription to prove they work. Also catches, run-outs, byes and leg-byes: every wicket is bowled |

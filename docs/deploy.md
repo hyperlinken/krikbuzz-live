@@ -10,7 +10,26 @@ machine they were written on. Expect to fix a detail or two the first time.
 - PostgreSQL that is not deleted after a trial.
 - A place near your fans. Singapore or Mumbai for India.
 
-## Option A: Render, about $15 a month
+## Option A: Railway, from $5 a month
+
+Prices as of December 2026: the Hobby plan costs $5 a month and includes $5 of usage. The app and its
+database should use about that much, judging by the memory they need here. Anything above it is charged on top. Hobby services stay awake, and a
+database can grow to 5 GB. The free plan is too small: its 0.5 GB would be full within weeks.
+
+1. In a new project, add a PostgreSQL database.
+2. Add a service from the GitHub repository. Railway builds it with the [Dockerfile](../Dockerfile).
+3. Pick Singapore as the region for both, and create a public domain for the service.
+4. Set these variables on the service, plus the AI settings from [.env.example](../.env.example):
+
+   ```sh
+   DATABASE_URL=${{Postgres.DATABASE_URL}}
+   PUBLIC_ORIGIN=https://${{RAILWAY_PUBLIC_DOMAIN}}
+   TRUST_PROXY=1
+   ```
+
+5. Wait until `https://<your-domain>/api/ready` says `ready`.
+
+## Option B: Render, about $15 a month
 
 Prices as of December 2026: $7 for the smallest web service that stays awake, $6 for the smallest paid
 database and $1.50 for its 5 GB of storage.
@@ -22,7 +41,7 @@ database and $1.50 for its 5 GB of storage.
 
 Tables and the demo match are created on the first start.
 
-## Option B: any server with Docker
+## Option C: any server with Docker
 
 This runs two app instances with Redis, PostgreSQL and automatic HTTPS. Point a domain at the server,
 open ports 80 and 443, and then:
@@ -45,8 +64,8 @@ then show their factual line. With a paid key, leave it at `true` and every ball
 
 ## Making yourself an admin
 
-No web address can create an admin. It takes a command on the server itself: the **Shell** tab of the
-web service on Render, or `docker compose exec app sh` with Docker. There, run:
+No web address can create an admin. It takes a command on the server itself: `railway ssh` on Railway,
+the **Shell** tab of the web service on Render, or `docker compose exec app sh` with Docker. There, run:
 
 ```sh
 node apps/server/src/cli/create-admin.ts --email you@example.com --name "Your name"

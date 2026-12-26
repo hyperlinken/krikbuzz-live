@@ -10,7 +10,7 @@ predict each over, chat, and ask questions that are answered from the stored bal
 | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | <img src="docs/evidence/phone.png" width="260" alt="The live score, the pick for the next over and the ball-by-ball feed on a phone"> | <img src="docs/evidence/desktop.png" width="560" alt="The same match on a wide screen, with chat beside the feed"> |
 
-## See a live ball
+## Setup
 
 You need [Node](https://nodejs.org) 24 or newer and pnpm 9 (`npm install --global pnpm@9`). There is no
 database to install, because the project brings its own PostgreSQL for development. To use yours instead,
@@ -30,16 +30,42 @@ To watch the raw feed, leave that running and use a second terminal:
 node -e "new WebSocket('ws://localhost:3000/ws?matchId=demo&since=0').onmessage = (m) => console.log(m.data)"
 ```
 
-## Run it like production
+### Run it like production
 
 Use this for the offline scorecard, which only works in the built app.
 
 1. `pnpm db:up` starts the local database and prints a `DATABASE_URL=...` line.
-2. Copy `.env.example` to `.env` and put that line in it. Add an AI provider if you have a key.
+2. Copy [.env.example](.env.example) to `.env` and put that line in it. Add an AI provider if you have a key.
 3. `pnpm build`, then `pnpm start`. Open <http://localhost:3000>.
 
-To make yourself an admin, run `pnpm admin:create --email you@example.com --name "Your name"`. No web
-address can do that.
+## Test logins
+
+Watching needs no login, and **Sign in** creates a fan account with any email and a password of 8 or more
+characters. An admin is made with a command on the server, never through the site:
+
+```sh
+pnpm admin:create --email you@example.com --name "Your name"
+```
+
+Besides what a fan can do, an admin can only bowl the next ball early and read the server's statistics.
+Logins for the live site will be listed here once it is online.
+
+## Feature status
+
+| Feature                                | Status                | Notes                                                                     |
+| -------------------------------------- | --------------------- | ------------------------------------------------------------------------- |
+| M1 Accounts, fan and admin roles       | Done                  | Checked on the server for every request                                   |
+| M2 Live feed and scoreboard            | Done                  | 36,000 balls recounted without a wrong score                              |
+| M3 Every ball to every fan within 1 s  | Done                  | Measured with 50 fans on one laptop, not over the internet yet            |
+| M4 Predictions and live ranks          | Done                  | 10, 3 or 0 points, one pick per fan per over                              |
+| M5 Chat with rate limit and moderation | Done, needs an AI key | Tested with a stand-in for the AI, not with a real model yet              |
+| M6 AI commentary and Ask the match     | Done, needs an AI key | The same. Without a key, Ask follows fixed rules                          |
+| M7 Phone layout, states, accessibility | Done                  | 18 browser tests, including keyboard use and an automatic checker         |
+| G1 Two instances with Redis            | Done                  | Tested with a stand-in for Redis                                          |
+| G2 Innings summary, three highlights   | Done, needs an AI key | Without a key, the server writes the highlights and does not mark them AI |
+| Bonus: scorecard works offline         | Done                  | Installable, and catches up when the network is back                      |
+| Bonus: voice questions                 | Done                  | In browsers with speech recognition. Not tried with a real microphone     |
+| Bonus: push notifications for wickets  | Not built             | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)       |
 
 ## How it works
 
@@ -71,8 +97,8 @@ flowchart TB
   then goes on with live balls.
 - The AI runs beside the match, never in front of it. If it is slow or down, balls keep coming.
 
-[docs/architecture.md](docs/architecture.md) explains each part and what happens when it fails.
-[docs/decisions.md](docs/decisions.md) says why it is built this way.
+[ARCHITECTURE.md](ARCHITECTURE.md) explains each part, the data model, the trade-offs and what happens when
+something fails.
 
 | Folder               | What is in it                                               |
 | -------------------- | ----------------------------------------------------------- |
@@ -119,6 +145,30 @@ run `pnpm check:ai` to see whether the model you chose does all four jobs.
 common questions with fixed rules, and chat refuses whatever it cannot check with a 503. Nothing is
 marked "AI" unless a model wrote it.
 
+## AI usage log
+
+This is about AI used to build the project. What the app itself does with AI is described above.
+
+[Claude Code](https://claude.com/claude-code), running Claude Opus 5.6, wrote the code, the tests and these
+documents on 26 December 2026. It worked from the brief, a build plan and a file of test vectors. Its commits
+carry a `Co-Authored-By` line.
+
+| Part                       | What the AI did                                        | How the result was checked                                                                     |
+| -------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Rules, database, live feed | Wrote the rules engine, the tables, the hub and replay | The supplied test vectors, 36,000 balls recounted, 50 fans, drills that kill a server          |
+| Accounts, picks, chat      | Wrote the API and its limits                           | Tests on a real PostgreSQL, such as 20 picks sent at once and a pick that races the first ball |
+| AI features                | Wrote the prompts and the checks on what comes back    | A stand-in provider that also answers wrongly, slowly or not at all. No real model yet         |
+| The site                   | Wrote the pages, the styles and the offline part       | 18 browser tests, an accessibility checker, screenshots at several sizes                       |
+| Documents                  | Wrote them, with figures taken from the saved reports  | Every step of this README followed in a fresh copy                                             |
+
+What it got wrong on the way, and how that came out:
+
+- Ask could answer a question about one side with a true fact about the other. Trying everyday questions
+  showed it, and Ask now uses every name in a question or refuses (`4c5b0c1`).
+- Returning fans each cost a database query for the newest old balls. Reading the code again showed it, and
+  the test that should have caught it was extended (`638566d`).
+- Two browser tests and one measuring script were wrong while the app was right (`b7ce09a`, `418b46b`).
+
 ## Tests
 
 | Command                 | What it checks                                                                                |
@@ -137,7 +187,7 @@ marked "AI" unless a model wrote it.
 `test:live`, `test:replay` and `test:idle` take `--base https://your-host` to test a deployed site.
 
 <!-- RESULTS -->
-417 unit and integration tests and 18 browser tests pass. The measurements below come from one
+418 unit and integration tests and 18 browser tests pass. The measurements below come from one
 Windows laptop, with the server and the fans on the same machine. None of this has run over the internet yet.
 
 | Question                                         | Result                                                                              |
@@ -190,7 +240,7 @@ Sending. One ball is close to 1 kB on the wire, so 100,000 copies are about 100 
 within a second, which takes roughly 800 Mbit/s. Storing that ball is one small transaction. The first
 step would be more instances that only hold connections. After that comes the rush of picks just before an
 over, because they wait for the same row lock as the ball. These are estimates: 50 fans is what has been
-measured. [More on this](docs/architecture.md#what-breaks-first-at-100000-fans).
+measured. [More on this](ARCHITECTURE.md#what-breaks-first-at-100000-fans).
 
 ## Known limitations
 
@@ -202,7 +252,7 @@ measured. [More on this](docs/architecture.md#what-breaks-first-at-100000-fans).
 - **Chat needs AI.** Without a working provider it refuses ordinary messages.
 - **Voice questions** use the browser's own speech service, which some browsers do not have. They were
   tested with a stand-in, not with a real microphone.
-- **No push notifications.** [Why not](docs/decisions.md#not-built-push-notifications-for-wickets).
+- **No push notifications.** [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets).
 - **Simple cricket.** A ball is a dot, 1, 2, 3, 4, 6, a wide, a no-ball or bowled. There are no catches,
   run-outs, byes or leg-byes.
 - **Simple accounts.** No email check and no password reset.
@@ -214,6 +264,7 @@ measured. [More on this](docs/architecture.md#what-breaks-first-at-100000-fans).
 
 ## More
 
+- [ARCHITECTURE.md](ARCHITECTURE.md): diagrams, data model, trade-offs and what happens when something fails
 - [docs/progress.md](docs/progress.md): what has been checked, how, and what is still open
 - [docs/requirements.md](docs/requirements.md): each point of the brief, where it lives and which test covers it
 - [docs/walkthrough.md](docs/walkthrough.md): a three-minute demo and answers to likely questions
