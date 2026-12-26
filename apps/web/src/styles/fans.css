@@ -387,8 +387,9 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    height: calc(100dvh - var(--header) - 40px);
-    min-height: 480px;
+    /* Ends at the bottom of the screen, so that its text box is always in sight. */
+    height: calc(100dvh - var(--top, 300px) - 20px);
+    min-height: 420px;
   }
 
   .rail .predict {

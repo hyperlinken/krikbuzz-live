@@ -7,7 +7,7 @@ import { useUnread } from './chat/use-unread.ts';
 import { LiveFeed } from './feed/live-feed.tsx';
 import { teamOf } from './lib/format.ts';
 import { useIsWide } from './lib/media.ts';
-import { HEADER_HEIGHT, scrollToTop, useScrolledPast } from './lib/scrolled-past.ts';
+import { HEADER_HEIGHT, scrollToTop, trackTop, useScrolledPast } from './lib/scrolled-past.ts';
 import { useLive } from './live/context.tsx';
 import type { Feed } from './live/feed.ts';
 import { Announcer } from './match/announcer.tsx';
@@ -113,7 +113,7 @@ function Match({ feed, scoreRef }: { feed: Feed; scoreRef: Ref<HTMLElement> }) {
       <Hero feed={feed} scoreRef={scoreRef} />
       <div className="columns">
         <TabbedPanels {...shared} label="Match" names={['live', 'scorecard']} open={tabs.match} />
-        <aside className="rail" aria-label="Fan zone">
+        <aside ref={trackTop} className="rail" aria-label="Fan zone">
           <PredictionCard feed={feed} />
           <TabbedPanels
             {...shared}

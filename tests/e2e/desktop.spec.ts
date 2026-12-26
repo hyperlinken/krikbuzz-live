@@ -21,6 +21,21 @@ test('a wide screen shows the match and the fan zone together, over one socket',
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
 });
 
+test('the chat and Ask boxes are in view before and after scrolling', async ({ page }) => {
+  await page.goto('/');
+  const box = (name: string) => page.getByRole('textbox', { name });
+  await openTab(page, 'Chat');
+  await expect(box('Message')).toBeInViewport({ ratio: 1 });
+  await openTab(page, 'Ask');
+  await expect(box('Question')).toBeInViewport({ ratio: 1 });
+
+  await expect.poll(() => page.locator('.ball').count(), { timeout: 40_000 }).toBeGreaterThan(12);
+  await page.mouse.move(300, 600);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await expect(box('Question')).toBeInViewport({ ratio: 1 });
+});
+
 test('signing in lasts across a reload, and signing out ends it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign in' }).click();

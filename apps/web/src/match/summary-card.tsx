@@ -6,7 +6,7 @@ export function SummaryCard({ summary }: { summary: InningsSummary }) {
   return (
     <div className="summary">
       <p className="summary-head">
-        <strong>{summary.headline}</strong> <SourceTag source={summary.source} />
+        <strong>Highlights</strong> <SourceTag source={summary.source} />
       </p>
       <ul>
         {summary.highlights.map((highlight) => (

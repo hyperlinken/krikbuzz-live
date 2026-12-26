@@ -24,7 +24,7 @@ export function BallMark({ ball }: { ball: Mark }) {
 /** Says who wrote a line, so a fan can always tell the model's words from the score feed's. */
 export function SourceTag({ source }: { source: CommentarySource }) {
   return source === 'ai' ? (
-    <span className="tag tag-ai" title="Written by AI from this ball's data">
+    <span className="tag tag-ai" title="Written by AI from the match data">
       AI
     </span>
   ) : (

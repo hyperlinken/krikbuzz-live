@@ -21,12 +21,16 @@ export function overName(target: PredictionTarget, feed: Feed): string {
   return target.innings === playing ? `Over ${target.over}` : `Next innings, over ${target.over}`;
 }
 
+/** A result is news for about three overs. After that it is on the Ranks tab. */
+const NEWS_BALLS = 20;
+
 /** What happened to the picks for overs that have already started. */
 function EarlierPicks({ picks, feed }: { picks: Prediction[]; feed: Feed }) {
   const playing = picks.find(
     (pick) => pick.status === 'pending' && keyOf(pick) !== keyOf(feed.openPrediction),
   );
-  const scored = picks.find((pick) => pick.status === 'scored');
+  const recentOvers = new Set(feed.balls.slice(-NEWS_BALLS).map(keyOf));
+  const scored = picks.find((pick) => pick.status === 'scored' && recentOvers.has(keyOf(pick)));
   const over = currentInnings(feed.scorecard)?.overs.at(-1);
   return (
     <>

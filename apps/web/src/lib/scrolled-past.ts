@@ -27,6 +27,26 @@ export function useScrolledPast(offset: number) {
   return [ref, past] as const;
 }
 
+/**
+ * Attach the ref to a side column to tell its styles where it starts, as `--top`. They can then
+ * end it at the bottom of the screen whether or not the page has scrolled.
+ */
+export const trackTop = (element: HTMLElement | null) => {
+  if (!element) return;
+  const track = () =>
+    element.style.setProperty('--top', `${element.getBoundingClientRect().top}px`);
+  // The page above the column can grow without any scrolling.
+  const observer = new ResizeObserver(track);
+  observer.observe(document.body);
+  window.addEventListener('scroll', track, { passive: true });
+  window.addEventListener('resize', track);
+  return () => {
+    observer.disconnect();
+    window.removeEventListener('scroll', track);
+    window.removeEventListener('resize', track);
+  };
+};
+
 /** Glides to an element, or goes straight there for anyone who asked for less motion. */
 export function scrollToTop(element: Element | null): void {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

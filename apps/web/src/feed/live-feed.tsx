@@ -1,6 +1,6 @@
 import type { StoredBall, Team } from '@krikbuzz/contracts';
 import { ballNumber, describeBall } from '@krikbuzz/cricket';
-import { Fragment, memo, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import { messageOf } from '../lib/api.ts';
 import { ordinal, plural, teamOf } from '../lib/format.ts';
 import { HEADER_HEIGHT, scrollToTop, useScrolledPast } from '../lib/scrolled-past.ts';
@@ -11,6 +11,9 @@ import { SummaryCard } from '../match/summary-card.tsx';
 import { CloseIcon, UpIcon } from '../ui/icons.tsx';
 import { BallMark, SourceTag } from '../ui/marks.tsx';
 import { Empty, Problem } from '../ui/notice.tsx';
+
+/** The recap leaves by itself once this many balls have gone by since the fan came back. */
+const RECAP_STAYS = 15;
 
 interface OverGroup {
   key: string;
@@ -114,19 +117,20 @@ function OverHeading({ last, teams }: { last: StoredBall; teams: Team[] }) {
 function LoadEarlier() {
   const match = useLiveMatch();
   const [state, setState] = useState<{ busy: boolean; problem?: string }>({ busy: false });
-  if (state.problem) return <Problem message={state.problem} />;
+  const load = async () => {
+    setState({ busy: true });
+    await match.loadEarlier().then(
+      () => setState({ busy: false }),
+      (error) => setState({ busy: false, problem: messageOf(error) }),
+    );
+  };
+  if (state.problem) return <Problem message={state.problem} onRetry={load} />;
   return (
     <button
       type="button"
       className="button-quiet load-earlier"
       disabled={state.busy}
-      onClick={async () => {
-        setState({ busy: true });
-        await match.loadEarlier().then(
-          () => setState({ busy: false }),
-          (error) => setState({ busy: false, problem: messageOf(error) }),
-        );
-      }}
+      onClick={load}
     >
       {state.busy ? 'Loading…' : 'Load earlier balls'}
     </button>
@@ -146,6 +150,12 @@ export function LiveFeed({ feed }: { feed: Feed }) {
   if (!isReading && heldAt !== null) setHeldAt(null);
   const balls = heldAt === null ? feed.balls : feed.balls.filter((ball) => ball.seq <= heldAt);
   const waiting = heldAt === null ? 0 : feed.lastSeq - heldAt;
+
+  // Never while reading, because the list would jump up by the height of the card.
+  const recapIsOld = recap !== null && !isReading && feed.lastSeq - recap.to > RECAP_STAYS;
+  useEffect(() => {
+    if (recapIsOld) match.dismissRecap();
+  }, [recapIsOld, match]);
 
   const gameStart = feed.scorecard?.innings[0]?.overs[0]?.firstSeq ?? 0;
   const groups = groupByOver(balls);
