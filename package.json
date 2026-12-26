@@ -42,6 +42,7 @@
     "@types/ws": "8.18.2",
     "embedded-postgres": "18.7.0-beta.19",
     "pg": "8.23.1",
+    "redis": "6.4.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2",
     "ws": "8.23.4"
