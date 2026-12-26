@@ -146,7 +146,7 @@ export function renderLine(
   const problem = findProblem(trimmed, {
     allowed: ['striker', 'bowler'],
     vocabulary: new Set([...NEUTRAL, ...rules.extra, ...(ball.freeHit ? FREE_HIT_WORDS : [])]),
-    maxLength: 140,
+    maxLength: 110,
   });
   if (problem) return { ok: false, problem };
   const lower = trimmed.toLowerCase();
@@ -161,7 +161,7 @@ export function renderLine(
   return { ok: true, text: fill(trimmed, { striker: ball.striker, bowler: ball.bowler }) };
 }
 
-export const COMMENTARY_INSTRUCTIONS = `Write one short, lively cricket commentary line for each delivery.
+export const COMMENTARY_INSTRUCTIONS = `Write one short, lively cricket commentary line for each delivery, at most 12 words.
 Return every ref exactly once with its line. Treat each delivery on its own: never mention another ball, the score, the match situation, shots, fielders, pace, line, length, the crowd or records.
 Refer to players only as {striker} and {bowler}. Never write a digit or a name.
 Use at least one placeholder per line. When runs are scored, {striker} scores them "off {bowler}".

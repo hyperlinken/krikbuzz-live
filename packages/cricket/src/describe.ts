@@ -1,4 +1,5 @@
 import type { BallEvent } from '@krikbuzz/contracts';
+import { BALLS_PER_OVER } from '@krikbuzz/contracts';
 
 type Described = Pick<BallEvent, 'kind' | 'batRuns' | 'striker' | 'bowler' | 'freeHit'>;
 
@@ -48,4 +49,13 @@ export function describeBall(ball: Described): string {
     default:
       return `Six for ${striker}${suffix}`;
   }
+}
+
+/**
+ * The ball's number as commentators say it: the last ball of over 9 is "8.6", and a wide shares
+ * its number with the ball bowled again after it.
+ */
+export function ballNumber(ball: Pick<BallEvent, 'over' | 'legal' | 'score'>): string {
+  const legalInOver = ball.score.legalBalls - (ball.over - 1) * BALLS_PER_OVER;
+  return `${ball.over - 1}.${ball.legal ? legalInOver : legalInOver + 1}`;
 }

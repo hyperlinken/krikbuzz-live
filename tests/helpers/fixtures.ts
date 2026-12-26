@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import type { BallEvent, Bucket, DeliveryKind } from '@krikbuzz/contracts';
 import type { MatchState, Outcome } from '@krikbuzz/cricket';
-import { applyDelivery, openTarget, scoreOf, startCycle, teamById } from '@krikbuzz/cricket';
+import {
+  applyDelivery,
+  openTarget,
+  readyForBall,
+  scoreOf,
+  startCycle,
+  teamById,
+} from '@krikbuzz/cricket';
 
 export interface Vectors {
   deliveries: Array<{
@@ -89,7 +96,7 @@ export function playBalls(
   let seq = start.seq ?? 0;
   const balls: BallEvent[] = [];
   for (const outcome of outcomes) {
-    const applied = applyDelivery(state, outcome);
+    const applied = applyDelivery(readyForBall(state), outcome);
     const { delivery } = applied;
     state = applied.state;
     seq += 1;
