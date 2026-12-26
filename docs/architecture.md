@@ -1,0 +1,160 @@
+# How it works
+
+One Node process serves the site, the API and the sockets, bowls the match and runs the AI worker.
+PostgreSQL holds everything that matters. You can run several of these processes side by side. Redis
+is optional and only makes them a little faster at noticing each other's balls.
+
+```mermaid
+flowchart TB
+  fan["Fan's phone<br/>React app, works offline"]
+  subgraph app["App instance, one or more"]
+    hub["WebSocket hub"]
+    timer["Ball timer"]
+    api["HTTP API"]
+    worker["AI worker"]
+  end
+  redis(["Redis, optional"])
+  db[("PostgreSQL")]
+  llm["AI provider"]
+
+  fan ---|"balls, chat, ranks, lines"| hub
+  fan -->|"sign in, pick, chat, ask"| api
+  hub -.-|"wake-up calls"| redis
+  hub -->|"reads new rows"| db
+  timer -->|"one transaction per ball"| db
+  api --> db
+  worker --> db
+  api -->|"moderation, reading questions"| llm
+  worker -->|"commentary, summaries"| llm
+```
+
+## One ball, from the timer to a phone
+
+1. The timer sleeps until the time stored in the match row, then opens a transaction and locks that row
+   (`apps/server/src/match/advance.ts`).
+2. The rules engine (`packages/cricket`) works out what the ball does to the score, the strike and the
+   over. It is plain code with no database or clock, and the phone runs the same code to draw the card.
+3. The same transaction stores the ball with `seq = last_seq + 1`, updates the over and the innings,
+   scores the picks if the over ended, and queues one AI job. Everything commits together or not at all.
+4. The hub turns the stored ball into bytes once and hands the same bytes to every socket in the room.
+5. Later, the AI worker writes a line for the ball and sends it as a separate message. A slow or broken
+   AI provider cannot delay a ball, because no ball ever waits for it.
+
+`seq` is a counter in the locked row, not a database sequence. A ball that fails to commit therefore
+leaves no hole.
+
+## Why a returning fan misses nothing
+
+The phone remembers the last ball it applied and reconnects with it as `since`.
+
+1. The server adds the socket to the room **before** it reads anything. A ball bowled from this moment
+   on either raises the target for this socket or is already part of what gets read.
+2. Each socket has one sender (`Subscriber` in `apps/server/src/realtime/room.ts`). It sends ball after
+   ball, from `since + 1` up to the target. A live ball that arrives during the replay just raises the
+   target, so it waits its turn behind the older ones.
+3. The newest 256 balls come from memory. Older ones are read from PostgreSQL in blocks of 256, and a
+   block is shared by everyone who asks for it. A thousand fans coming back together cost one query per
+   block.
+4. When the sender has caught up, it sends `sync` and the phone shows what was missed.
+
+Being told about a new ball is only ever a hint. Every 250 ms each room also asks the database for the
+newest `seq`, so a lost hint, a Redis outage or a crash right after a commit costs at most a moment.
+
+The phone does its own checks. It applies balls strictly in order, ignores repeats, and fetches any gap
+over HTTP before showing a later ball (`apps/web/src/live/feed.ts`).
+
+## Picks
+
+- A pick takes the same row lock as the ball writer. A pick and the first ball of its over always happen
+  one after the other, so there is no moment in which both could win.
+- The primary key of `predictions` is match, game, innings, over and fan. Twenty simultaneous attempts
+  leave one row.
+- The transaction of the ball that ends an over also scores it: 10 points for the right range, 3 for the
+  one next to it, 0 otherwise. It only touches picks that are still pending, so repeating it changes
+  nothing.
+- The leaderboard is added up from the scored picks each time. There is no separate counter to go wrong.
+- An over cut short by the end of an innings is scored on the runs it had. Picks for overs that never
+  started are voided.
+
+## Chat
+
+1. Lock the fan's row and count their messages in the last 10 seconds. The sixth gets 429.
+2. Check a short list of unmistakable abuse, then ask the model. Abuse gets 422.
+3. Only then store the message and send it to everyone.
+
+If the model gives no usable verdict within four seconds, the reply is 503 and nothing is posted.
+Unchecked messages are never shown.
+
+## AI
+
+The model never supplies a number.
+
+| Job        | What the model gets                   | What it may return                                    | What our code does with it                                                                        |
+| ---------- | ------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Ask        | The question and the two squads       | Which of our 17 questions it is, and about whom       | Checks every name and number against the question, runs our own query, writes the sentence        |
+| Commentary | What each ball was, such as "four"    | A line with `{striker}` and `{bowler}` as blanks      | Accepts only known words that fit the ball, then fills in the names                               |
+| Summary    | The facts of the innings, with blanks | The three best facts, each with a line and its blanks | Fills in names and figures. After three failed tries it writes the lines itself, not marked as AI |
+| Moderation | The message                           | Allow or block, and why                               | Anything unclear counts as no verdict, and nothing is posted                                      |
+
+An answer is pinned to one ball when the question arrives. All its figures come from balls up to that
+one, even if the match moves on while the model is thinking.
+
+If a question names a player, a side, an over or an earlier game, the query must use it. Otherwise Ask
+refuses. That stops an answer from being true but about something else.
+
+Without a provider, or when it fails, Ask reads common questions by fixed rules, and every ball shows a
+factual line marked "Score feed". Text is only ever marked "AI" if the model wrote it.
+
+Jobs wait in a table, are leased for 45 seconds and are tried up to six times. A worker that dies in
+the middle of one loses nothing. Commentary, Ask and moderation each have their own queue, so a backlog
+in one cannot block another.
+
+## Several instances
+
+Any instance can bowl the next ball. They all try, the row lock lets one through, and the others see
+that the ball has been bowled and wait for the next deadline. If the instance that was bowling dies,
+another takes over a fraction of a second after that deadline.
+
+Redis carries messages like "ball 812 is stored", without the ball itself. The others then read it from
+PostgreSQL. Chat, commentary and summaries go through an ordered log in the database in the same way, so
+every fan sees them whichever instance they are on.
+
+## What is stored
+
+| Table                                                | Holds                                                                |
+| ---------------------------------------------------- | -------------------------------------------------------------------- |
+| `balls`                                              | Every ball ever bowled. The database refuses to change or delete one |
+| `matches`, `cycles`, `innings`, `overs`              | The current state, and totals that can be rebuilt from `balls`       |
+| `predictions`                                        | One row per fan per over                                             |
+| `chat_messages`                                      | Messages that passed moderation. Blocked ones are not kept           |
+| `commentary`, `summaries`                            | What the model wrote, and which model it was                         |
+| `ai_jobs`, `match_events`, `chat_attempts`, counters | Working data, trimmed after between a minute and a day               |
+| `users`, `sessions`                                  | Argon2id password hashes, and only the SHA-256 digest of each token  |
+
+## When something fails
+
+| What happens                      | What fans notice                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| A phone loses signal              | The last score stays on screen, marked as old. On return, the missed balls and a recap    |
+| A phone is too slow for the feed  | Its queue is capped at 512 kB. After 10 seconds it is disconnected and resumes by `since` |
+| The AI provider is slow or down   | Balls keep coming, with factual lines. Ask uses its rules. Chat says to try again         |
+| Redis is down                     | Nothing. Balls bowled on another instance arrive about a quarter of a second later        |
+| An app instance crashes           | Its fans reconnect to another and resume. With only one instance, the match waits         |
+| The whole app is down for an hour | The same game continues from the next ball. Nothing is made up for the lost hour          |
+| PostgreSQL is down                | The match pauses and signing in fails. The page keeps the last score                      |
+
+## What breaks first at 100,000 fans
+
+Sending, not storing. One ball is about 660 bytes, or close to 1 kB with everything the network wraps
+around it. For 100,000 fans that is about 100 MB. Sending it within a second takes roughly 800 Mbit/s,
+and that is before chat. Storing the same ball is one small transaction every 2.4 seconds. These are
+estimates. What has been measured is 50 fans ([progress.md](progress.md)).
+
+| Pressure, in the order I expect it | What helps                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Outgoing bandwidth and CPU         | Many gateway instances with a few thousand sockets each. A ball is already encoded only once     |
+| Memory for sockets                 | The same split. `WS_MAX_CONNECTIONS` turns fans away before an instance fails                    |
+| Everyone reconnecting at once      | Already there: random retry delays, balls in memory, shared history blocks, shared first views   |
+| A rush of picks before an over     | They queue on the match row, and the ball writer queues with them. Use one lock per over instead |
+| Chat                               | A room of 100,000 cannot read one chat. Split it, and limit how fast it scrolls                  |
+| Scoring an over with 100,000 picks | Score in batches after the over, and show "scoring" meanwhile                                    |

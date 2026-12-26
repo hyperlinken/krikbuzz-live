@@ -1,0 +1,219 @@
+# Krikbuzz Live
+
+A live cricket match centre for phones. A simulated match bowls a ball every 2.4 seconds, day and night,
+and every fan watching gets every ball. A fan who loses signal catches up without missing one. Fans can
+predict each over, chat, and ask questions that are answered from the stored balls.
+
+**Live link:** not deployed yet. [docs/deploy.md](docs/deploy.md) has the steps.
+
+| Phone                                                                                                                                 | Desktop                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| <img src="docs/evidence/phone.png" width="260" alt="The live score, the pick for the next over and the ball-by-ball feed on a phone"> | <img src="docs/evidence/desktop.png" width="560" alt="The same match on a wide screen, with chat beside the feed"> |
+
+## See a live ball
+
+You need [Node](https://nodejs.org) 24 or newer and pnpm 9 (`npm install --global pnpm@9`). There is no
+database to install, because the project brings its own PostgreSQL for development. To use yours instead,
+set `DATABASE_URL`.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Open <http://localhost:5173>. You are a guest, and the next ball arrives within three seconds. Create an
+account when you want to pick or chat. Any email works, and nothing is sent to it.
+
+To watch the raw feed, leave that running and use a second terminal:
+
+```sh
+node -e "new WebSocket('ws://localhost:3000/ws?matchId=demo&since=0').onmessage = (m) => console.log(m.data)"
+```
+
+## Run it like production
+
+Use this for the offline scorecard, which only works in the built app.
+
+1. `pnpm db:up` starts the local database and prints a `DATABASE_URL=...` line.
+2. Copy `.env.example` to `.env` and put that line in it. Add an AI provider if you have a key.
+3. `pnpm build`, then `pnpm start`. Open <http://localhost:3000>.
+
+To make yourself an admin, run `pnpm admin:create --email you@example.com --name "Your name"`. No web
+address can do that.
+
+## How it works
+
+```mermaid
+flowchart TB
+  fan["Fan's phone"]
+  subgraph app["App instance, one or more"]
+    hub["WebSocket hub"]
+    timer["Ball timer"]
+    api["HTTP API"]
+    worker["AI worker"]
+  end
+  db[("PostgreSQL")]
+  llm["AI provider"]
+
+  fan ---|"every ball, in order"| hub
+  fan -->|"pick, chat, ask"| api
+  hub --> db
+  timer -->|"stores each ball"| db
+  api --> db
+  worker --> db
+  api --> llm
+  worker --> llm
+```
+
+- Each ball is stored in one transaction, with a number that goes up by one. The score, the over and the
+  points for picks change in the same step.
+- A phone that reconnects says which ball it saw last. The server sends everything after it, in order, and
+  then goes on with live balls.
+- The AI runs beside the match, never in front of it. If it is slow or down, balls keep coming.
+
+[docs/architecture.md](docs/architecture.md) explains each part and what happens when it fails.
+[docs/decisions.md](docs/decisions.md) says why it is built this way.
+
+| Folder               | What is in it                                               |
+| -------------------- | ----------------------------------------------------------- |
+| `packages/cricket`   | The rules of the game, used by both the server and the site |
+| `packages/contracts` | The shapes of everything sent over the network              |
+| `apps/server`        | API, sockets, ball timer and AI worker                      |
+| `apps/web`           | The site                                                    |
+| `db/migrations`      | The database tables. They are created on the first start    |
+| `tests`, `scripts`   | Tests, and the programs that measure a running server       |
+
+## API
+
+```sh
+curl http://localhost:3000/api/health
+curl "http://localhost:3000/api/matches/demo/balls?since=100"
+curl -H "content-type: application/json" -d '{"question":"who is the top scorer?"}' \
+  http://localhost:3000/api/matches/demo/ask
+```
+
+Every address, message type, error code and limit is in [docs/api.md](docs/api.md).
+
+## Predictions
+
+- Before each over, pick how many runs it will bring in total: 0–5, 6–10 or 11+. Wides and no-balls count.
+- The pick closes on the first ball of that over, even if it is a wide. One pick per fan per over.
+- After the over: 10 points for the right range, 3 for the one next to it, 0 otherwise.
+- Ranks cover the current game. During the last over of an innings, the open pick is for over 1 of the next.
+- If an innings ends early, the over in progress is scored as it stands. Picks for overs that never start
+  are cancelled.
+
+## AI
+
+| Job           | Rule                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Ask the match | The model only works out what is being asked. Our own queries and sentences supply every name and number, or Ask says it cannot answer |
+| Commentary    | The model writes a line with blanks. The server checks each word and fills in the names. Balls never wait for it                       |
+| Summaries     | Three highlights after each innings, chosen by the model, with figures filled in by the server                                         |
+| Chat          | Every message is checked before anyone sees it. Abuse gets a 422                                                                       |
+
+It is built for Gemini, Groq, OpenRouter or any service with the same API. Put the settings in `.env`, then
+run `pnpm check:ai` to see whether the model you chose does all four jobs.
+
+**Without an AI key** the match still runs. Balls show a factual line marked "Score feed", Ask handles
+common questions with fixed rules, and chat refuses whatever it cannot check with a 503. Nothing is
+marked "AI" unless a model wrote it.
+
+## Tests
+
+| Command                 | What it checks                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm check`            | Style, types and unit tests                                                                   |
+| `pnpm test:integration` | API, sockets, database and worker, on a real PostgreSQL that it starts itself                 |
+| `pnpm test:e2e`         | The site in a real browser, phone and desktop. Uses Edge, or Chrome with `E2E_BROWSER=chrome` |
+| `pnpm test:live`        | 50 fans on a running server: does every ball reach every fan within a second?                 |
+| `pnpm test:replay`      | 10 fans who drop out and come back: is anything missing or out of order?                      |
+| `pnpm test:idle`        | Does the match go on when nobody is watching?                                                 |
+| `pnpm test:replicas`    | Two instances, while Redis goes away and one of them crashes                                  |
+| `pnpm test:outage`      | An AI provider that stops answering for 15 seconds                                            |
+| `pnpm test:history`     | A day of balls: is it all still there, and is the first view still small?                     |
+| `pnpm check:ai`         | The AI provider you configured                                                                |
+
+`test:live`, `test:replay` and `test:idle` take `--base https://your-host` to test a deployed site.
+
+<!-- RESULTS -->
+417 unit and integration tests and 18 browser tests pass. The measurements below come from one
+Windows laptop, with the server and the fans on the same machine. None of this has run over the internet yet.
+
+| Question                                         | Result                                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Does every ball reach every fan within a second? | Yes. 50 fans, 100 balls, 5,000 deliveries. The slowest took 6.7 ms                  |
+| Does a returning fan get every missed ball?      | Yes. 10 fans were gone for 12 seconds and got all 5 balls each, in order            |
+| Does the match go on with nobody watching?       | Yes. 75 balls in 3 minutes, at most 2.41 s apart                                    |
+| Do balls keep coming while the AI hangs?         | Yes. At most 1.21 s apart, with one due every 1.20 s                                |
+| Is a day of history still complete?              | Yes. 36,000 balls without a gap or a wrong score, and the first view stays at 51 kB |
+
+The raw reports are in [docs/evidence](docs/evidence), and [docs/progress.md](docs/progress.md) goes through the
+brief point by point.
+<!-- /RESULTS -->
+
+## Settings
+
+Set them in `.env` or in the environment. Only `DATABASE_URL` is always needed, and `pnpm dev` provides
+that one by itself.
+
+| Name                   | Default                 | Meaning                                                                          |
+| ---------------------- | ----------------------- | -------------------------------------------------------------------------------- |
+| `DATABASE_URL`         |                         | PostgreSQL address. Use a direct connection, not a transaction pooler            |
+| `NODE_ENV`             | `development`           | `production` turns on HTTPS-only cookies and requires `PUBLIC_ORIGIN`            |
+| `PUBLIC_ORIGIN`        |                         | The address fans use. Render provides it                                         |
+| `HOST`, `PORT`         | `0.0.0.0`, `3000`       | Where the server listens                                                         |
+| `TRUST_PROXY`          | `0`                     | How many proxies are in front, so that each fan gets their own rate limit        |
+| `WS_ALLOWED_ORIGINS`   |                         | Other sites whose pages may open the socket, separated by commas                 |
+| `WS_MAX_CONNECTIONS`   | `5000`                  | Sockets one instance accepts                                                     |
+| `REDIS_URL`            |                         | Only useful with two or more instances                                           |
+| `BALL_INTERVAL_MS`     | `2400`                  | Time between balls, 3000 at most                                                 |
+| `SIMULATOR_ENABLED`    | `true`                  | `false` for an instance that should not bowl                                     |
+| `WORKER_INLINE`        | `true`                  | `false` if you run `pnpm worker` separately                                      |
+| `RUN_MIGRATIONS`       | `true`                  | `false` if you run `pnpm db:migrate` yourself                                    |
+| `DATABASE_POOL_SIZE`   | `10`                    | Connections for the API. The feed uses 4 more and the worker 3                   |
+| `AI_PROVIDER`          | `none`                  | `gemini`, `groq`, `openrouter` or `custom`                                       |
+| `AI_API_KEY`           |                         | The key for it                                                                   |
+| `AI_MODEL`             |                         | One model, or several separated by commas that are tried in that order           |
+| `AI_MODEL_COMMENTARY`  | same as `AI_MODEL`      | A separate model for commentary, so that it does not use up the quota chat needs |
+| `AI_BASE_URL`          |                         | For `custom`: the address of an OpenAI-compatible API                            |
+| `AI_REASONING_EFFORT`  | depends on the provider | Passed on to the model                                                           |
+| `AI_TIMEOUT_MS`        | `4000`                  | How long a fan waits for moderation or for a question to be understood           |
+| `AI_COMMENTARY_ALWAYS` | `true`                  | `false` writes lines only while someone is watching                              |
+| `AI_COMMENTARY_RPM`    | `10`                    | Commentary requests per minute. Each one covers all balls since the last         |
+| `AI_COMMENTARY_BATCH`  | `12`                    | The most balls in one request                                                    |
+| `LOG_LEVEL`            | `info`                  | `debug`, `info`, `warn`, `error`, `fatal` or `silent`                            |
+
+## What breaks first at 100,000 fans
+
+Sending. One ball is close to 1 kB on the wire, so 100,000 copies are about 100 MB that should all leave
+within a second, which takes roughly 800 Mbit/s. Storing that ball is one small transaction. The first
+step would be more instances that only hold connections. After that comes the rush of picks just before an
+over, because they wait for the same row lock as the ball. These are estimates: 50 fans is what has been
+measured. [More on this](docs/architecture.md#what-breaks-first-at-100000-fans).
+
+## Known limitations
+
+- **Not online yet.** Everything was measured on one laptop, with at most 50 fans and no real network.
+- **No real AI provider has been called.** There was no key, so tests use a stand-in that speaks the same
+  protocol. Run `pnpm check:ai` before trusting a model with chat.
+- **Not run at all so far:** real Redis, the Docker image, the compose file, the Render blueprint and the
+  CI workflow.
+- **Chat needs AI.** Without a working provider it refuses ordinary messages.
+- **Voice questions** use the browser's own speech service, which some browsers do not have. They were
+  tested with a stand-in, not with a real microphone.
+- **No push notifications.** [Why not](docs/decisions.md#not-built-push-notifications-for-wickets).
+- **Simple cricket.** A ball is a dot, 1, 2, 3, 4, 6, a wide, a no-ball or bowled. There are no catches,
+  run-outs, byes or leg-byes.
+- **Simple accounts.** No email check and no password reset.
+- **History only grows.** The brief asks for every ball after `since`, so `since=0` returns all of them:
+  about 25 MB for each day the match has run. A client that only wants live balls leaves `since` out, or
+  starts from `lastSeq` in `GET /api/matches`.
+- **An overloaded computer bowls late.** It happened twice here, with 3.2 and 3.9 seconds between balls
+  while a full browser test ran beside the match.
+
+## More
+
+- [docs/progress.md](docs/progress.md): what has been checked, how, and what is still open
+- [docs/requirements.md](docs/requirements.md): each point of the brief, where it lives and which test covers it
+- [docs/walkthrough.md](docs/walkthrough.md): a three-minute demo and answers to likely questions
