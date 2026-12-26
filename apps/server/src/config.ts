@@ -33,7 +33,7 @@ const environment = z.object({
   LOG_LEVEL: z.enum(['silent', 'fatal', 'error', 'warn', 'info', 'debug']).default('info'),
   HOST: z.string().default('0.0.0.0'),
   PORT: integer(3000, 0, 65_535),
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  DATABASE_URL: z.string().trim().default(''),
   DATABASE_POOL_SIZE: integer(10, 2, 100),
   RUN_MIGRATIONS: flag(true),
   PUBLIC_ORIGIN: optional,
@@ -68,6 +68,9 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     .superRefine((env, context) => {
       const fail = (name: string, message: string) =>
         context.addIssue({ code: 'custom', path: [name], message });
+      if (!env.DATABASE_URL) {
+        fail('DATABASE_URL', 'is required, e.g. postgres://user:password@host/krikbuzz');
+      }
       if (env.AI_PROVIDER !== 'none') {
         if (!env.AI_API_KEY) fail('AI_API_KEY', `is required for ${env.AI_PROVIDER}`);
         if (!env.AI_MODEL) fail('AI_MODEL', `is required for ${env.AI_PROVIDER}`);
