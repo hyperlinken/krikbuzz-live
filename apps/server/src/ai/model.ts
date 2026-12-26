@@ -32,9 +32,14 @@ export interface ModelRequest {
   temperature: number;
 }
 
+/** What a task asks for. How long the caller can wait is up to the caller. */
+export type Prompt = Omit<ModelRequest, 'timeoutMs'>;
+
 export interface ModelReply {
   /** Parsed JSON. The caller still has to check its shape and its meaning. */
   json: unknown;
+  /** The model that wrote it. */
+  model: string;
   latencyMs: number;
   tokens: { input: number; output: number } | null;
 }
@@ -147,6 +152,7 @@ function chatCompletions(options: Preset & { apiKey: string; model: string }): M
       const usage = parsed.data?.usage;
       return {
         json,
+        model: options.model,
         latencyMs: Math.round(performance.now() - started),
         tokens: usage ? { input: usage.prompt_tokens, output: usage.completion_tokens } : null,
       };
@@ -154,21 +160,56 @@ function chatCompletions(options: Preset & { apiKey: string; model: string }): M
   };
 }
 
-/** The configured model, or null when no provider has been set up. */
-export function createModel(config: Config, model = config.AI_MODEL): Model | null {
+/** Starting another call with less time than this left would only waste quota. */
+const SHORTEST_TRY_MS = 500;
+
+/**
+ * Asks each model in turn until one replies. Providers count quota per model, so a second one
+ * keeps chat and Ask working when the first has run out.
+ */
+function inTurn(models: Model[]): Model {
+  return {
+    id: models.map((model) => model.id).join(','),
+    async complete(request) {
+      const started = performance.now();
+      let failure: unknown = new ModelError('unavailable', 'no model is configured');
+      for (const [index, model] of models.entries()) {
+        const timeoutMs = Math.floor(request.timeoutMs - (performance.now() - started));
+        if (index > 0 && timeoutMs < SHORTEST_TRY_MS) break;
+        try {
+          return await model.complete({ ...request, timeoutMs });
+        } catch (error) {
+          // Declining the content is an answer. Shopping around for a kinder one would be wrong.
+          if (!(error instanceof ModelError) || error.reason === 'filtered') throw error;
+          failure = error;
+        }
+      }
+      throw failure;
+    },
+  };
+}
+
+/** The configured models as one, or null when no provider has been set up. */
+export function createModel(config: Config, names = config.AI_MODEL): Model | null {
   const { AI_PROVIDER: provider, AI_API_KEY: apiKey } = config;
-  if (provider === 'none' || !apiKey || !model) return null;
+  if (provider === 'none' || !apiKey || !names) return null;
   const preset: Preset =
     provider === 'custom'
       ? { baseUrl: config.AI_BASE_URL ?? '', tokenLimitField: 'max_tokens' }
       : PRESETS[provider];
-  return chatCompletions({
+  const settings = {
     ...preset,
     ...(config.AI_BASE_URL ? { baseUrl: config.AI_BASE_URL.replace(/\/+$/, '') } : {}),
     ...(config.AI_REASONING_EFFORT ? { effort: config.AI_REASONING_EFFORT } : {}),
     apiKey,
-    model,
-  });
+  };
+  return inTurn(
+    names
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .map((model) => chatCompletions({ ...settings, model })),
+  );
 }
 
 /**

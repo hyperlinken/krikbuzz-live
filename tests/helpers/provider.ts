@@ -23,6 +23,7 @@ export type StubReply =
 
 export interface StubCall {
   task: Task;
+  model: string;
   input: string;
   instructions: string;
   authorization: string;
@@ -134,12 +135,14 @@ export async function startStubProvider(): Promise<StubProvider> {
   const server = createServer(async (request, response) => {
     let body = '';
     for await (const chunk of request) body += chunk;
-    const { messages, response_format } = JSON.parse(body) as {
+    const { model, messages, response_format } = JSON.parse(body) as {
+      model: string;
       messages: Array<{ content: string }>;
       response_format: { json_schema: { name: Task } };
     };
     const call: StubCall = {
       task: response_format.json_schema.name,
+      model,
       instructions: messages[0]?.content ?? '',
       input: messages[1]?.content ?? '',
       authorization: request.headers.authorization ?? '',

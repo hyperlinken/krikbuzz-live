@@ -48,16 +48,16 @@ const environment = z.object({
   REDIS_URL: optional,
   AI_PROVIDER: z.enum(['none', 'gemini', 'groq', 'openrouter', 'custom']).default('none'),
   AI_API_KEY: optional,
+  /** Tried in this order, separated by commas. Most providers count quota per model. */
   AI_MODEL: optional,
   AI_MODEL_COMMENTARY: optional,
   AI_BASE_URL: optional,
   AI_REASONING_EFFORT: optional,
   AI_TIMEOUT_MS: integer(4000, 500, 60_000),
-  AI_COMMENTARY_RPM: integer(20, 1, 1000),
-  AI_COMMENTARY_BATCH: integer(8, 1, 40),
-  VAPID_PUBLIC_KEY: optional,
-  VAPID_PRIVATE_KEY: optional,
-  VAPID_SUBJECT: optional,
+  AI_COMMENTARY_RPM: integer(10, 1, 1000),
+  AI_COMMENTARY_BATCH: integer(12, 1, 40),
+  /** False writes lines only while someone is watching, to make a small quota last. */
+  AI_COMMENTARY_ALWAYS: flag(true),
 });
 
 export type Config = z.output<typeof environment>;
@@ -75,11 +75,15 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       if (env.AI_PROVIDER === 'custom' && !env.AI_BASE_URL) {
         fail('AI_BASE_URL', 'is required for a custom provider');
       }
+      if (!env.AI_COMMENTARY_ALWAYS && !env.WORKER_INLINE) {
+        fail('AI_COMMENTARY_ALWAYS', 'can only be false when WORKER_INLINE is true');
+      }
       if (env.NODE_ENV === 'production' && !env.PUBLIC_ORIGIN) {
         fail('PUBLIC_ORIGIN', 'is required in production, e.g. https://krikbuzz.example');
       }
     })
-    .safeParse(source);
+    // Render sets its own name for the public address, so nobody has to copy it by hand.
+    .safeParse({ ...source, PUBLIC_ORIGIN: source.PUBLIC_ORIGIN || source.RENDER_EXTERNAL_URL });
   if (parsed.success) return parsed.data;
   const problems = parsed.error.issues.map(
     (issue) => `  ${issue.path.join('.')}: ${issue.message}`,

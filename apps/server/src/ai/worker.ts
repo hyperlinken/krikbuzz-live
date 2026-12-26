@@ -8,12 +8,7 @@ import { createPool, withTransaction } from '../db/pool.ts';
 import type { Logger } from '../log.ts';
 import { readCycleBalls } from '../match/balls.ts';
 import { appendEvents, reserveEventIds } from '../realtime/events.ts';
-import {
-  COMMENTARY_INSTRUCTIONS,
-  COMMENTARY_SCHEMA,
-  checkLines,
-  commentaryInput,
-} from './commentary.ts';
+import { checkLines, commentaryPrompt } from './commentary.ts';
 import type { Job } from './jobs.ts';
 import { claimJobs, finishJobs, retryJobs, tidyTables } from './jobs.ts';
 import type { Model } from './model.ts';
@@ -23,15 +18,16 @@ import {
   findHighlights,
   headline,
   plainHighlights,
-  SUMMARY_INSTRUCTIONS,
-  SUMMARY_SCHEMA,
-  summaryInput,
+  summaryPrompt,
 } from './summary.ts';
 
 const IDLE_MS = 400;
 const TIDY_EVERY_MS = 60_000;
 /** Nobody is waiting on these calls, so they get longer than chat or Ask. Below the job lease. */
 const WORKER_TIMEOUT_MS = 20_000;
+/** Pauses after a used-up quota when the provider does not say how long. They double each time. */
+const FIRST_PAUSE_MS = 15_000;
+const LONGEST_GUESS_MS = 300_000;
 /** After this many tries a summary is published from the facts alone, and marked as such. */
 const SUMMARY_ATTEMPTS = 3;
 
@@ -42,6 +38,8 @@ export interface WorkerOptions {
   log: Logger;
   /** Called after new events are committed, so the hub can send them without waiting. */
   onEvents: (matchId: string) => void;
+  /** Whether anyone would see a line written now. Always true unless quota is being saved. */
+  isWanted: () => boolean;
   /** Commentary requests allowed per minute. The batch grows to cover whatever that leaves. */
   requestsPerMinute: number;
   batchSize: number;
@@ -65,6 +63,9 @@ export class Worker {
   #options: WorkerOptions;
   #abort = new AbortController();
   #loops: Promise<unknown> | null = null;
+  /** The provider said the quota is used up, so nothing is sent before this time. */
+  #pausedUntil = 0;
+  #refusals = 0;
 
   constructor(options: WorkerOptions) {
     this.#options = options;
@@ -109,7 +110,7 @@ export class Worker {
   async runCommentary(): Promise<boolean> {
     const { pool, commentaryModel: model, log, batchSize, timeoutMs, onEvents } = this.#options;
     // Without a provider the jobs wait an hour, in case one is configured, and then expire.
-    if (!model) return false;
+    if (!model || !this.#options.isWanted() || Date.now() < this.#pausedUntil) return false;
     const jobs = await claimJobs(pool, 'commentary', this.id, batchSize);
     if (jobs.length === 0) return false;
     const byMatch = Map.groupBy(jobs, (job) => job.matchId);
@@ -117,16 +118,10 @@ export class Worker {
       const ids = matchJobs.map((job) => job.id);
       try {
         const balls = await this.#balls(matchId, matchJobs);
-        const { json, latencyMs, tokens } = await model.complete({
-          task: 'commentary',
-          instructions: COMMENTARY_INSTRUCTIONS,
-          input: commentaryInput(balls),
-          schema: COMMENTARY_SCHEMA,
-          timeoutMs,
-          temperature: 0.9,
-        });
-        const { accepted, rejected } = checkLines(balls, json);
-        await this.#saveLines(matchId, matchJobs, accepted, model.id);
+        const reply = await model.complete({ ...commentaryPrompt(balls), timeoutMs });
+        this.#refusals = 0;
+        const { accepted, rejected } = checkLines(balls, reply.json);
+        await this.#saveLines(matchId, matchJobs, accepted, reply.model);
         const rejectedSeqs = new Set(rejected.map((line) => line.seq));
         await retryJobs(
           pool,
@@ -137,9 +132,9 @@ export class Worker {
         log.info(
           {
             task: 'commentary',
-            model: model.id,
-            latencyMs,
-            tokens,
+            model: reply.model,
+            latencyMs: reply.latencyMs,
+            tokens: reply.tokens,
             accepted: accepted.length,
             rejected: rejected.map((line) => line.problem),
           },
@@ -165,19 +160,19 @@ export class Worker {
     }
     const candidates = findHighlights(card);
     let highlights: string[] | null = null;
+    let writtenBy: string | null = null;
     if (model) {
       try {
-        const { json, latencyMs } = await model.complete({
-          task: 'summary',
-          instructions: SUMMARY_INSTRUCTIONS,
-          input: summaryInput(candidates),
-          schema: SUMMARY_SCHEMA,
-          timeoutMs,
-          temperature: 0.4,
-        });
-        highlights = checkHighlights(candidates, json);
+        const reply = await model.complete({ ...summaryPrompt(candidates), timeoutMs });
+        highlights = checkHighlights(candidates, reply.json);
+        writtenBy = highlights && reply.model;
         log.info(
-          { task: 'summary', model: model.id, latencyMs, ok: highlights !== null },
+          {
+            task: 'summary',
+            model: reply.model,
+            latencyMs: reply.latencyMs,
+            ok: highlights !== null,
+          },
           'model call',
         );
       } catch (error) {
@@ -212,7 +207,7 @@ export class Worker {
           event.headline,
           JSON.stringify(event.highlights),
           event.source,
-          highlights ? model?.id : null,
+          writtenBy,
         ],
       );
       await appendEvents(client, job.matchId, await reserveEventIds(client, job.matchId), [event]);
@@ -281,20 +276,25 @@ export class Worker {
     const { pool, log } = this.#options;
     const reason = error instanceof ModelError ? error.reason : 'worker error';
     log.warn({ task: 'commentary', reason, jobs: ids.length, err: error }, 'will retry');
+    if (!(error instanceof ModelError && error.reason === 'rate_limited')) {
+      await retryJobs(pool, ids, this.id, reason);
+      return;
+    }
+    const guess = Math.min(FIRST_PAUSE_MS * 2 ** this.#refusals, LONGEST_GUESS_MS);
+    const delayMs = error.retryAfterMs ?? guess;
+    this.#refusals += 1;
+    this.#pausedUntil = Date.now() + delayMs;
     // Running out of quota says nothing about the jobs, so it does not use up their attempts.
-    const quota = error instanceof ModelError && error.reason === 'rate_limited';
-    await retryJobs(
-      pool,
-      ids,
-      this.id,
-      reason,
-      quota ? { delayMs: error.retryAfterMs ?? 15_000, countAttempt: false } : {},
-    );
+    await retryJobs(pool, ids, this.id, reason, { delayMs, countAttempt: false });
   }
 }
 
 /** A worker with its own small pool, so that AI work cannot take connections from fans. */
-export function createWorker(config: Config, log: Logger, onEvents: (matchId: string) => void) {
+export function createWorker(
+  config: Config,
+  log: Logger,
+  { onEvents, isWanted }: Pick<WorkerOptions, 'onEvents' | 'isWanted'>,
+) {
   const pool = createPool({
     url: config.DATABASE_URL,
     name: 'worker',
@@ -307,6 +307,7 @@ export function createWorker(config: Config, log: Logger, onEvents: (matchId: st
     commentaryModel: createModel(config, config.AI_MODEL_COMMENTARY),
     log,
     onEvents,
+    isWanted,
     requestsPerMinute: config.AI_COMMENTARY_RPM,
     batchSize: config.AI_COMMENTARY_BATCH,
     timeoutMs: WORKER_TIMEOUT_MS,

@@ -8,7 +8,11 @@ await run('worker', async (config, log) => {
   const bus: Bus = config.REDIS_URL
     ? await createRedisBus({ url: config.REDIS_URL, log, onHint: () => {}, onReconnect: () => {} })
     : localBus;
-  const worker = createWorker(config, log, (matchId) => bus.publish({ matchId }));
+  const worker = createWorker(config, log, {
+    onEvents: (matchId) => bus.publish({ matchId }),
+    // This process holds no sockets, so it cannot tell whether anyone is watching.
+    isWanted: () => true,
+  });
   worker.start();
   log.info('ready');
   return {

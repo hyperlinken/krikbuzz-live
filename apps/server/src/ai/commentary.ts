@@ -1,5 +1,6 @@
 import type { BallEvent } from '@krikbuzz/contracts';
 import { z } from 'zod';
+import type { Prompt } from './model.ts';
 import { fill, findProblem, words } from './template.ts';
 
 /** Words that claim nothing about what happened, so they are safe on any ball. */
@@ -161,19 +162,18 @@ export function renderLine(
   return { ok: true, text: fill(trimmed, { striker: ball.striker, bowler: ball.bowler }) };
 }
 
-export const COMMENTARY_INSTRUCTIONS = `Write one short, lively cricket commentary line for each delivery, at most 12 words.
+const instructions = (outcomes: Set<Outcome>): string =>
+  `Write one short, lively cricket commentary line for each delivery, at most 12 words.
 Return every ref exactly once with its line. Treat each delivery on its own: never mention another ball, the score, the match situation, shots, fielders, pace, line, length, the crowd or records.
 Refer to players only as {striker} and {bowler}. Never write a digit or a name.
 Use at least one placeholder per line. When runs are scored, {striker} scores them "off {bowler}".
 Vary the wording between lines. Use only these words, plus the list for that outcome:
 ${NEUTRAL.join(' ')}
-${Object.entries(RULES)
-  .map(([outcome, { extra }]) => `${outcome}: ${extra.join(' ')}`)
-  .join('\n')}
+${[...outcomes].map((outcome) => `${outcome}: ${RULES[outcome].extra.join(' ')}`).join('\n')}
 Only when freeHit is true you may also write "free hit".
 Examples: {"outcome":"four"} "Four! {striker} finds the rope off {bowler}." {"outcome":"bowled"} "{bowler} hits the stumps and {striker} has to go." {"outcome":"wide"} "{bowler} strays wide and gives away an extra."`;
 
-export const COMMENTARY_SCHEMA = {
+const SCHEMA = {
   type: 'object',
   properties: {
     lines: {
@@ -192,15 +192,21 @@ export const COMMENTARY_SCHEMA = {
 
 const reply = z.object({ lines: z.array(z.object({ ref: z.string(), line: z.string() })) });
 
-/** The only facts the model is given: what happened, never who, when or the score. */
-export const commentaryInput = (balls: Described[]): string =>
-  JSON.stringify(
+export const commentaryPrompt = (balls: Described[]): Prompt => ({
+  task: 'commentary',
+  // Only the word lists this batch needs, because this is the prompt that is sent all day.
+  instructions: instructions(new Set(balls.map(outcomeOf))),
+  // The only facts the model is given: what happened, never who, when or the score.
+  input: JSON.stringify(
     balls.map((ball) => ({
       ref: String(ball.seq),
       outcome: outcomeOf(ball),
       freeHit: ball.freeHit,
     })),
-  );
+  ),
+  schema: SCHEMA,
+  temperature: 0.9,
+});
 
 export interface CheckedLines {
   accepted: Array<{ seq: number; text: string }>;

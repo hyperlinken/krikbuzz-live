@@ -36,7 +36,9 @@ beforeEach(async () => {
   await server.pool.query('DELETE FROM ai_jobs');
 });
 
-const newWorker = (options: { model?: Model | null; batchSize?: number } = {}) => {
+const newWorker = (
+  options: { model?: Model | null; batchSize?: number; isWanted?: () => boolean } = {},
+) => {
   const chosen = options.model === undefined ? model : options.model;
   return new Worker({
     pool: server.pool,
@@ -44,6 +46,7 @@ const newWorker = (options: { model?: Model | null; batchSize?: number } = {}) =
     commentaryModel: chosen,
     log: silent,
     onEvents: () => {},
+    isWanted: options.isWanted ?? (() => true),
     requestsPerMinute: 1000,
     batchSize: options.batchSize ?? 20,
     timeoutMs: 400,
@@ -131,7 +134,8 @@ describe('commentary', () => {
     const matchId = await createMatch(server.pool);
     await bowl(server.pool, matchId, [ball('legal', 1)]);
     server.provider.answer('commentary', () => ({ status: 429, retryAfter: 7 }));
-    await newWorker().runCommentary();
+    const worker = newWorker();
+    await worker.runCommentary();
     expect(await jobs(matchId)).toMatchObject([
       { status: 'pending', attempts: 0, last_error: 'rate_limited' },
     ]);
@@ -141,6 +145,22 @@ describe('commentary', () => {
     );
     expect(rows[0]?.wait).toBeGreaterThan(5);
     expect(rows[0]?.wait).toBeLessThanOrEqual(7);
+
+    // The next ball does not send it straight back to a provider that asked for quiet.
+    await bowl(server.pool, matchId, [ball('legal', 2)]);
+    expect(await worker.runCommentary()).toBe(false);
+    expect(await jobs(matchId)).toMatchObject([{ attempts: 0 }, { attempts: 0 }]);
+  });
+
+  test('a small quota can be kept for when someone is watching', async () => {
+    const matchId = await createMatch(server.pool);
+    await bowl(server.pool, matchId, [ball('legal', 1), ball('legal', 4)]);
+    let watching = false;
+    const worker = newWorker({ isWanted: () => watching });
+    expect(await worker.runCommentary()).toBe(false);
+    watching = true;
+    expect(await worker.runCommentary()).toBe(true);
+    expect((await feed(matchId)).map((entry) => entry.commentary.source)).toEqual(['ai', 'ai']);
   });
 
   test('when a worker dies mid-job another one finishes it, and there is still one line', async () => {

@@ -6,7 +6,7 @@ import { answerQuery, REFUSAL, UNKNOWN_PLAYER, WHICH_OVER } from './answer.ts';
 import type { Moment } from './facts.ts';
 import { pinMoment } from './facts.ts';
 import type { Reading } from './intent.ts';
-import { ASK_SCHEMA, askInstructions, modelReading, readByRules, verify } from './intent.ts';
+import { askPrompt, modelReading, readByRules, verify } from './intent.ts';
 import { isOutOfScope } from './question.ts';
 
 export interface AskResult {
@@ -57,20 +57,17 @@ export class AskService {
     const model = this.#model;
     if (model) {
       try {
-        const { json, latencyMs } = await this.#lane.run(() =>
-          model.complete({
-            task: 'ask',
-            instructions: askInstructions(moment.teams),
-            input: JSON.stringify({ question }),
-            schema: ASK_SCHEMA,
-            timeoutMs: this.#timeoutMs,
-            temperature: 0,
-          }),
+        const {
+          json,
+          latencyMs,
+          model: usedModel,
+        } = await this.#lane.run(() =>
+          model.complete({ ...askPrompt(question, moment.teams), timeoutMs: this.#timeoutMs }),
         );
         const proposed = modelReading.safeParse(json);
         if (!proposed.success) throw new ModelError('invalid', 'unusable reading');
         const { intent } = proposed.data;
-        this.#log.info({ task: 'ask', model: model.id, latencyMs, intent }, 'model call');
+        this.#log.info({ task: 'ask', model: usedModel, latencyMs, intent }, 'model call');
         return { reading: verify(question, proposed.data, moment.teams), readBy: 'model' };
       } catch (error) {
         if (!(error instanceof ModelError)) throw error;

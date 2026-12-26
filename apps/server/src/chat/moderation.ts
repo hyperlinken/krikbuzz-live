@@ -71,7 +71,11 @@ export class Moderator {
     const model = this.#model;
     if (!model) throw new ModelError('unavailable', 'no provider is configured');
     try {
-      const { json, latencyMs } = await this.#lane.run(() =>
+      const {
+        json,
+        latencyMs,
+        model: usedModel,
+      } = await this.#lane.run(() =>
         model.complete({
           task: 'moderation',
           instructions: INSTRUCTIONS,
@@ -84,7 +88,7 @@ export class Moderator {
       const parsed = reply.safeParse(json);
       if (!parsed.success) throw new ModelError('invalid', 'unusable moderation verdict');
       const { decision, category } = parsed.data;
-      this.#log.info({ task: 'moderation', model: model.id, latencyMs, category }, 'model call');
+      this.#log.info({ task: 'moderation', model: usedModel, latencyMs, category }, 'model call');
       return { allowed: decision === 'allow', by: 'model', category };
     } catch (error) {
       if (error instanceof ModelError && error.reason === 'filtered') {

@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  COMMENTARY_INSTRUCTIONS,
-  checkLines,
-  commentaryInput,
-  renderLine,
-} from '../../apps/server/src/ai/commentary.ts';
+import { checkLines, commentaryPrompt, renderLine } from '../../apps/server/src/ai/commentary.ts';
 
 const base = { seq: 1, striker: 'Dev', bowler: 'Noor', freeHit: false, batRuns: 0 };
 const balls = {
@@ -119,8 +114,7 @@ test('a ball answered twice is refused, because one of the answers is wrong', ()
 });
 
 test('the model is told the outcome and nothing about who, when or the score', () => {
-  expect(JSON.parse(commentaryInput([{ ...balls.six, seq: 7 }]))).toEqual([
-    { ref: '7', outcome: 'six', freeHit: false },
-  ]);
-  expect(COMMENTARY_INSTRUCTIONS).not.toMatch(/\bDev\b|\bNoor\b/);
+  const { instructions, input } = commentaryPrompt([{ ...balls.six, seq: 7 }]);
+  expect(JSON.parse(input)).toEqual([{ ref: '7', outcome: 'six', freeHit: false }]);
+  expect(instructions).not.toMatch(/\bDev\b|\bNoor\b/);
 });

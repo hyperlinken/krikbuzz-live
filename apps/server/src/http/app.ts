@@ -46,6 +46,22 @@ function logRequests(log: Logger): RequestHandler {
   };
 }
 
+/** Limits are counted per address, so it matters that a proxy's address is not taken for a fan's. */
+function checkProxies(log: Logger, trusted: number): RequestHandler {
+  let told = false;
+  return (request, _response, next) => {
+    const addresses = request.get('x-forwarded-for')?.split(',').length ?? 0;
+    if (addresses > trusted && !told) {
+      told = true;
+      log.warn(
+        { TRUST_PROXY: trusted, addresses },
+        'fans may be sharing one rate limit: set TRUST_PROXY to the number of proxies in front',
+      );
+    }
+    next();
+  };
+}
+
 /** The built web app. Hashed assets are cached for good, and everything else is revalidated. */
 function webApp(): RequestHandler[] {
   if (!existsSync(path.join(WEB_ROOT, 'index.html'))) return [];
@@ -78,7 +94,7 @@ export function createApp({ log, trustProxy, routes }: AppOptions): Express {
   app.use(securityHeaders);
 
   const api = express.Router();
-  api.use(logRequests(log));
+  api.use(logRequests(log), checkProxies(log, trustProxy));
   api.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store');
     next();

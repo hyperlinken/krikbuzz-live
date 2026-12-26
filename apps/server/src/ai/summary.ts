@@ -1,6 +1,7 @@
 import type { InningsCard } from '@krikbuzz/contracts';
 import { formatOvers, teamById, topScorers } from '@krikbuzz/cricket';
 import { z } from 'zod';
+import type { Prompt } from './model.ts';
 import { fill, findProblem, words } from './template.ts';
 
 /** A fact worth a highlight, with the values that may appear in it and a plain way to say it. */
@@ -85,12 +86,12 @@ const VOCABULARY = new Set(
   ),
 );
 
-export const SUMMARY_INSTRUCTIONS = `Choose the three most interesting facts from a finished cricket innings and phrase each one.
+const INSTRUCTIONS = `Choose the three most interesting facts from a finished cricket innings and phrase each one.
 Return exactly three different ids from the list, best first. Write one short sentence for each.
 Use every placeholder listed for a fact exactly as given, such as {player} or {runs}. Never write a digit, a name or a number word. Never compare, judge the match, or add anything that is not in the fact.
 Use only these other words: ${[...VOCABULARY].join(' ')}`;
 
-export const SUMMARY_SCHEMA = {
+const SCHEMA = {
   type: 'object',
   properties: {
     highlights: {
@@ -113,14 +114,19 @@ const reply = z.object({
   highlights: z.array(z.object({ id: z.string(), line: z.string() })).length(3),
 });
 
-export const summaryInput = (candidates: Candidate[]): string =>
-  JSON.stringify(
+export const summaryPrompt = (candidates: Candidate[]): Prompt => ({
+  task: 'summary',
+  instructions: INSTRUCTIONS,
+  input: JSON.stringify(
     candidates.map(({ id, values, plain }) => ({
       id,
       placeholders: Object.keys(values).map((name) => `{${name}}`),
       example: plain,
     })),
-  );
+  ),
+  schema: SCHEMA,
+  temperature: 0.4,
+});
 
 export const headline = (card: InningsCard): string =>
   `${teamById(card.battingTeam).name} ${card.runs}/${card.wickets} in ${formatOvers(card.legalBalls)} overs`;

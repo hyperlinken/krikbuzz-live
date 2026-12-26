@@ -38,6 +38,8 @@ export interface MatchRoutesOptions {
   moderator: Moderator;
   log: Logger;
   ballIntervalMs: number;
+  /** Called whenever someone reads or uses a match. */
+  onVisit: () => void;
 }
 
 /** A non-negative integer from the query string, or undefined when it is absent. */
@@ -50,9 +52,13 @@ function readCursor(request: Request, name: string): number | undefined {
 }
 
 export function matchRoutes(options: MatchRoutesOptions): Router {
-  const { pool, hub, ask, moderator, log, ballIntervalMs } = options;
+  const { pool, hub, ask, moderator, log, ballIntervalMs, onVisit } = options;
   const readSnapshot = createSnapshotReader(pool, ballIntervalMs);
   const router = Router();
+  router.use((_request, _response, next) => {
+    onVisit();
+    next();
+  });
 
   router.get('/', async (_request, response) => {
     response.json({ matches: await listMatches(pool) });

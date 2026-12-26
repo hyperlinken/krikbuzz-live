@@ -22,6 +22,8 @@ import { Hub } from './realtime/hub.ts';
 /** Enough for the ball writer and the hub's shared reads, which must never queue behind fans. */
 const FEED_CONNECTIONS = 4;
 const SHUTDOWN_GRACE_MS = 5000;
+/** Reading a match over HTTP counts as watching it for this long. */
+const VISIT_MS = 120_000;
 
 export interface RunningServer {
   port: number;
@@ -70,8 +72,13 @@ export async function startServer(config: Config, log: Logger): Promise<RunningS
         log,
       })
     : null;
+  let lastVisit = 0;
+  const isWatched = () => hub.stats().sockets > 0 || Date.now() - lastVisit < VISIT_MS;
   const worker = config.WORKER_INLINE
-    ? createWorker(config, log, (matchId) => hub.publishEvents(matchId))
+    ? createWorker(config, log, {
+        onEvents: (matchId) => hub.publishEvents(matchId),
+        isWanted: () => config.AI_COMMENTARY_ALWAYS || isWatched(),
+      })
     : null;
 
   const app = createApp({
@@ -89,6 +96,9 @@ export async function startServer(config: Config, log: Logger): Promise<RunningS
           moderator: new Moderator({ model, log, timeoutMs: config.AI_TIMEOUT_MS }),
           log,
           ballIntervalMs: config.BALL_INTERVAL_MS,
+          onVisit: () => {
+            lastVisit = Date.now();
+          },
         }),
       ],
     ],

@@ -7,7 +7,7 @@ import {
   findHighlights,
   headline,
   plainHighlights,
-  summaryInput,
+  summaryPrompt,
 } from '../../apps/server/src/ai/summary.ts';
 import { ball, playBalls } from '../helpers/fixtures.ts';
 
@@ -89,6 +89,6 @@ describe('what the model sends back', () => {
   });
 
   test('it is shown which facts exist, not their values', () => {
-    expect(summaryInput(candidates)).not.toMatch(/\d|Arjun|Noor/);
+    expect(summaryPrompt(candidates).input).not.toMatch(/\d|Arjun|Noor/);
   });
 });
