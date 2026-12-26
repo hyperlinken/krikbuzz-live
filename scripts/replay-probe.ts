@@ -27,6 +27,7 @@ const options = readOptions({
 });
 const { base = '', match = '', out = '' } = options;
 const PATIENCE_MS = 20_000;
+const run = describeRun(base);
 
 async function until(check: () => boolean, what: string): Promise<void> {
   const deadline = Date.now() + PATIENCE_MS;
@@ -80,7 +81,7 @@ const verdict = fans.every((fan) => fan.complete && fan.missed > 0) ? 'pass' : '
 const report = {
   test: 'a returning fan gets every missed ball, in order, before live ones',
   verdict,
-  ...describeRun(base),
+  ...run,
   startedAt: startedAt.toISOString(),
   finishedAt: new Date().toISOString(),
   match,

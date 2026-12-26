@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import type { BallEvent, MatchListItem, ServerEvent } from '@krikbuzz/contracts';
+import type { MatchListItem, ServerEvent, StoredBall } from '@krikbuzz/contracts';
 import { WebSocket } from 'ws';
 
 /** Shared parts of the probes. They use nothing but the public address of a running server. */
@@ -30,7 +30,7 @@ export async function readHead(base: string, matchId: string): Promise<number> {
 }
 
 export const readBalls = async (base: string, matchId: string, since: number) =>
-  (await getJson<{ balls: BallEvent[] }>(base, `/api/matches/${matchId}/balls?since=${since}`))
+  (await getJson<{ balls: StoredBall[] }>(base, `/api/matches/${matchId}/balls?since=${since}`))
     .balls;
 
 /** Local wall-clock milliseconds that never step backwards during a run. */
@@ -63,6 +63,8 @@ export interface Listener {
   arrivals: Map<number, number>;
   /** Every ball frame in the order it arrived, repeats included. */
   order: number[];
+  /** The ball each commentary line belongs to, in the order the lines arrived. */
+  lines: number[];
   synced: Promise<void>;
   closedEarly: boolean;
   /** Ends the connection. `hard` drops it without a goodbye, like a phone losing signal. */
@@ -80,6 +82,7 @@ export function openListener(base: string, matchId: string, since: number): List
   const listener: Listener = {
     arrivals: new Map(),
     order: [],
+    lines: [],
     synced: new Promise((resolve, reject) => {
       markSynced = resolve;
       fail = reject;
@@ -96,6 +99,7 @@ export function openListener(base: string, matchId: string, since: number): List
     const at = now();
     const event = JSON.parse(String(data)) as ServerEvent;
     if (event.type === 'sync') markSynced();
+    if (event.type === 'commentary') listener.lines.push(event.ballSeq);
     if (event.type !== 'ball') return;
     listener.order.push(event.seq);
     if (!listener.arrivals.has(event.seq)) listener.arrivals.set(event.seq, at);
@@ -139,8 +143,11 @@ export function describeRun(base: string) {
   };
 }
 
-export function saveReport(file: string, report: unknown): void {
+export function saveText(file: string, text: string): void {
   mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
-  writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(file, text);
   console.log(`Saved ${file}`);
 }
+
+export const saveReport = (file: string, report: unknown) =>
+  saveText(file, `${JSON.stringify(report, null, 2)}\n`);

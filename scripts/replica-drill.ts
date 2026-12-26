@@ -5,8 +5,6 @@
  *
  * Starts its own replicas on a throwaway database. Without --redis it uses a small stand-in.
  */
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Listener } from './lib/probe.ts';
 import {
@@ -22,6 +20,8 @@ import {
   saveReport,
 } from './lib/probe.ts';
 import { startRedisStandIn, startSwitch } from './lib/redis-stand-in.ts';
+import type { ServerProcess } from './lib/server-process.ts';
+import { startServerProcess } from './lib/server-process.ts';
 import { throwawayDatabase } from './lib/throwaway-database.ts';
 
 const LIMIT_MS = 1000;
@@ -36,46 +36,13 @@ const redis = options.redis
   : await startRedisStandIn();
 const line = await startSwitch(redis.url);
 
-interface Replica {
-  base: string;
-  kill: () => Promise<void>;
-}
-
-async function startReplica(port: number): Promise<Replica> {
-  const child = spawn(process.execPath, ['apps/server/src/main.ts'], {
-    env: {
-      ...process.env,
-      NODE_ENV: 'test',
-      HOST: '127.0.0.1',
-      PORT: String(port),
-      DATABASE_URL: databaseUrl,
-      REDIS_URL: line.url,
-      BALL_INTERVAL_MS: options.interval,
-      AI_PROVIDER: 'none',
-      LOG_LEVEL: 'error',
-    },
-    stdio: ['ignore', 'ignore', 'inherit'],
+type Replica = ServerProcess;
+const startReplica = (port: number): Promise<Replica> =>
+  startServerProcess(port, {
+    DATABASE_URL: databaseUrl,
+    REDIS_URL: line.url,
+    BALL_INTERVAL_MS: options.interval ?? '',
   });
-  const base = `http://127.0.0.1:${port}`;
-  const isReady = () =>
-    fetch(`${base}/api/ready`).then(
-      (response) => response.ok,
-      () => false,
-    );
-  const deadline = Date.now() + PATIENCE_MS;
-  while (!(await isReady())) {
-    if (Date.now() > deadline) throw new Error(`The replica on port ${port} did not start`);
-    await sleep(100);
-  }
-  return {
-    base,
-    // No goodbye: the process is gone in the middle of whatever it was doing.
-    kill: async () => {
-      child.kill('SIGKILL');
-      if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
-    },
-  };
-}
 
 interface Fan {
   home: Replica;
@@ -145,6 +112,7 @@ async function measure(name: string, count: number) {
 }
 
 const startedAt = new Date();
+const run = describeRun(`http://127.0.0.1:${PORTS[0]}`);
 let first = await startReplica(PORTS[0]);
 const second = await startReplica(PORTS[1]);
 const clock = await calibrateClock(first.base);
@@ -193,7 +161,7 @@ const passed =
 const report = {
   test: 'two replicas keep every fan complete through a Redis outage and two replica deaths',
   verdict: passed ? 'pass' : 'fail',
-  ...describeRun(first.base),
+  ...run,
   target: 'two server processes started by this script',
   redis: options.redis ? 'a real server' : 'a stand-in that speaks Redis Pub/Sub',
   startedAt: startedAt.toISOString(),

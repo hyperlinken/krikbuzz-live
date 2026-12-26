@@ -18,6 +18,7 @@ import {
   readOptions,
   round,
   saveReport,
+  saveText,
 } from './lib/probe.ts';
 
 const LIMIT_MS = 1000;
@@ -29,8 +30,11 @@ const options = readOptions({
   clients: '50',
   balls: '100',
   out: '',
+  /** A file for every single receipt, as CSV. */
+  raw: '',
 });
-const { base = '', match = '', out = '' } = options;
+const { base = '', match = '', out = '', raw = '' } = options;
+const run = describeRun(base);
 const clientCount = Number(options.clients);
 const ballCount = Number(options.balls);
 
@@ -101,7 +105,7 @@ const verdict =
 const report = {
   test: 'every ball to every connected fan within one second',
   verdict,
-  ...describeRun(base),
+  ...run,
   startedAt: startedAt.toISOString(),
   finishedAt: finishedAt.toISOString(),
   match,
@@ -131,4 +135,8 @@ const report = {
 };
 console.log(JSON.stringify(report, null, 2));
 if (out) saveReport(out, report);
+if (raw) {
+  const rows = delays.map(({ client, seq, ms }) => `${client},${seq},${round(ms)}`);
+  saveText(raw, ['client,seq,delay_ms', ...rows, ''].join('\n'));
+}
 process.exit(verdict === 'pass' ? 0 : 1);
