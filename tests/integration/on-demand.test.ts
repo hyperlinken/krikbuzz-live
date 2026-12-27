@@ -5,6 +5,7 @@ import type { MatchSnapshot } from '@krikbuzz/contracts';
 import { WS_CLOSE } from '@krikbuzz/contracts';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { loadConfig } from '../../apps/server/src/config.ts';
+import { closePool, createPool } from '../../apps/server/src/db/pool.ts';
 import { createOnDemandServer } from '../../apps/server/src/on-demand-server.ts';
 import { call, listen, refusedUpgrade } from '../helpers/client.ts';
 import type { TestDatabase } from '../helpers/database.ts';
@@ -70,6 +71,17 @@ const asleep = async () => {
   await expect.poll(() => awake.size, { timeout: 10_000 }).toBe(0);
   expect(await connections()).toBe(0);
 };
+
+test('closing a pool waits until its connections are gone, not just asked to go', async () => {
+  const pool = createPool({ url: database.url, name: 'closing', max: 5 });
+  await Promise.all(Array.from({ length: 5 }, () => pool.query('SELECT pg_sleep(0.05)')));
+  let gone = 0;
+  pool.on('remove', () => {
+    gone += 1;
+  });
+  await closePool(pool);
+  expect(gone).toBe(5);
+});
 
 test('an uptime check wakes nothing', async () => {
   const reply = await call(base, 'GET', '/api/health');

@@ -1,0 +1,1625 @@
+[
+  {
+    "run": 1,
+    "note": "First run with a real model. It led to new prompts, word lists and checks.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "fail",
+    "provider": "groq",
+    "models": {
+      "main": "openai/gpt-oss-20b,openai/gpt-oss-120b",
+      "commentary": "openai/gpt-oss-120b"
+    },
+    "ranAt": "2026-12-26T19:07:46.059Z",
+    "calls": 34,
+    "quotaWaits": 0,
+    "failures": [],
+    "tokens": {
+      "input": 19498,
+      "output": 4964
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": 236,
+        "max": 339
+      },
+      "ask": {
+        "p50": 222,
+        "max": 396
+      },
+      "commentary": {
+        "p50": 1194,
+        "max": 1712
+      },
+      "summary": {
+        "p50": 329,
+        "max": 544
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 12,
+      "of": 12,
+      "wrong": []
+    },
+    "ask": {
+      "right": 14,
+      "of": 16,
+      "wrong": [
+        {
+          "question": "Who has cleared the ropes most often?",
+          "wanted": "TOP_HITTER",
+          "got": {
+            "intent": "UNKNOWN",
+            "innings": 0,
+            "over": 0,
+            "player": "none",
+            "team": "none",
+            "boundary": "none"
+          }
+        },
+        {
+          "question": "Where do they stand right now?",
+          "wanted": "SCORE",
+          "got": {
+            "intent": "UNKNOWN",
+            "innings": 0,
+            "over": 0,
+            "player": "none",
+            "team": "none",
+            "boundary": "none"
+          }
+        }
+      ]
+    },
+    "commentary": {
+      "usable": 20,
+      "of": 33,
+      "rejected": [
+        {
+          "problem": "word \"watches\"",
+          "line": "Quiet {striker} watches as {bowler} delivers a dot"
+        },
+        {
+          "problem": "contradicts the outcome",
+          "line": "{bowler} strays wide, {striker} gets an extras"
+        },
+        {
+          "problem": "unexpected character",
+          "line": "{bowler} oversteps, {striker} gets a no_ball"
+        },
+        {
+          "problem": "unexpected character",
+          "line": "{bowler} oversteps, {striker} scores a single off no_ball"
+        },
+        {
+          "problem": "unexpected character",
+          "line": "{bowler} oversteps, {striker} hits a four off no_ball"
+        },
+        {
+          "problem": "word \"watches\"",
+          "line": "Free hit! {striker} watches as {bowler} delivers a dot"
+        },
+        {
+          "problem": "word \"awarded\"",
+          "line": "{bowler} oversteps, free hit awarded."
+        },
+        {
+          "problem": "word \"oversteps\"",
+          "line": "{bowler} oversteps, {striker} scores single off free hit."
+        },
+        {
+          "problem": "word \"oversteps\"",
+          "line": "{bowler} oversteps, {striker} hits four off free hit."
+        },
+        {
+          "problem": "word \"delivers\"",
+          "line": "{bowler} delivers a dot ball."
+        },
+        {
+          "problem": "does not state the outcome",
+          "line": "{bowler} oversteps, penalty to {striker}."
+        },
+        {
+          "problem": "word \"oversteps\"",
+          "line": "{bowler} oversteps, single plus to {striker}."
+        },
+        {
+          "problem": "word \"oversteps\"",
+          "line": "{bowler} oversteps, four plus to {striker}."
+        }
+      ],
+      "examples": [
+        "Dev scores a single off Noor",
+        "Dev adds two runs off Noor",
+        "Dev takes three off Noor",
+        "Dev smashes a four off Noor",
+        "Dev launches a six off Noor",
+        "Noor bowls and Dev is bowled",
+        "Dev scores a single off Noor free hit.",
+        "Dev adds two off Noor free hit.",
+        "Dev runs three off Noor free hit.",
+        "Dev hits four off Noor free hit.",
+        "Dev smashes six off Noor free hit.",
+        "Noor strikes and Dev is bowled.",
+        "Noor strays wide off Noor free hit.",
+        "Dev scores a single off Noor.",
+        "Dev adds a couple off Noor.",
+        "Dev runs three off Noor.",
+        "Dev smashes a four off Noor.",
+        "Dev launches a six off Noor.",
+        "Noor knocks the stumps, Dev departs.",
+        "Noor strays wide, extra to Dev."
+      ]
+    },
+    "summary": {
+      "usable": 3,
+      "of": 3,
+      "examples": [
+        [
+          "Arjun top-scored with 75 runs.",
+          "Over 17 was the most productive, with 20 runs.",
+          "Delhi Meteors finished on 230/5."
+        ],
+        [
+          "Vihaan top-scored with 71 runs.",
+          "Over 12 was the most productive, with 20 runs.",
+          "Delhi Meteors finished on 212/7."
+        ],
+        [
+          "Dev top-scored with 56 runs.",
+          "Delhi Meteors finished on 165/2.",
+          "The innings had 15 fours and 6 sixes."
+        ]
+      ]
+    }
+  },
+  {
+    "run": 2,
+    "note": "Lines close to copies of the examples. New questions added.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "fail",
+    "provider": "groq",
+    "models": {
+      "main": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "commentary": [
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "ranAt": "2026-12-26T19:12:43.190Z",
+    "calls": 44,
+    "quotaWaits": 1,
+    "failures": [],
+    "tokens": {
+      "input": 31916,
+      "output": 5675
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": 180,
+        "max": 411
+      },
+      "ask": {
+        "p50": 249,
+        "max": 446
+      },
+      "commentary": {
+        "p50": 1214,
+        "max": 1322
+      },
+      "summary": {
+        "p50": 229,
+        "max": 239
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 12,
+      "of": 12,
+      "wrong": []
+    },
+    "ask": {
+      "right": 21,
+      "of": 25,
+      "wrong": [
+        {
+          "question": "Who keeps sending it over the fence?",
+          "wanted": "TOP_HITTER",
+          "got": {
+            "intent": "TOP_HITTER",
+            "innings": 0,
+            "over": 0,
+            "player": "unknown",
+            "team": "unknown",
+            "boundary": "any"
+          }
+        },
+        {
+          "question": "What's happening in the match?",
+          "wanted": "SCORE",
+          "got": {
+            "intent": "UNKNOWN",
+            "innings": 0,
+            "over": 0,
+            "player": "none",
+            "team": "none",
+            "boundary": "none"
+          }
+        },
+        {
+          "question": "kaun jeet raha hai?",
+          "wanted": "CHASE",
+          "got": {
+            "intent": "RESULT",
+            "innings": 0,
+            "over": 0,
+            "player": "none",
+            "team": "none",
+            "boundary": "none"
+          }
+        },
+        {
+          "question": "Which over leaked the most?",
+          "wanted": "BEST_OVER",
+          "got": {
+            "intent": "BEST_OVER",
+            "innings": 0,
+            "over": 0,
+            "player": "unknown",
+            "team": "unknown",
+            "boundary": "none"
+          }
+        }
+      ]
+    },
+    "commentary": {
+      "usable": 33,
+      "of": 33,
+      "rejected": [],
+      "examples": [
+        "Noor gives Dev nothing.",
+        "Dev works it away off Noor for a single.",
+        "Dev runs hard and comes back for two.",
+        "Great running! Dev takes three off Noor.",
+        "Four! Dev finds the rope off Noor.",
+        "Huge! Dev launches it over the rope for six.",
+        "Bowled! Noor hits the stumps and Dev is out.",
+        "Wide from Noor, a gift for the team.",
+        "No-ball from Noor, and that costs an extra.",
+        "No-ball from Noor, plus a single for Dev.",
+        "No-ball from Noor, and Dev finds the rope for four.",
+        "Noor gives Dev nothing on the free hit.",
+        "Just the one, Dev rotates the strike off the free hit.",
+        "A couple for Dev off the free hit.",
+        "Three runs for Dev off the free hit.",
+        "Four! Dev finds the rope off the free hit.",
+        "Six! Dev launches it over the rope off the free hit.",
+        "Bowled! Noor hits the stumps and Dev departs.",
+        "Wide from Noor, a gift for the team.",
+        "No-ball from Noor, and a free hit follows.",
+        "No-ball from Noor, Dev takes a single off the free hit.",
+        "No-ball from Noor, Dev hits four off the free hit.",
+        "Tight from Noor, no run there.",
+        "Just the one, Dev rotates the strike off Noor.",
+        "That brings Dev a couple off Noor.",
+        "Great running! Dev takes three off Noor.",
+        "Four! Dev finds the rope off Noor.",
+        "Huge! Dev launches it over the rope for six.",
+        "Bowled! Noor hits the stumps and Dev goes.",
+        "Wide from Noor, a gift for the team.",
+        "No-ball from Noor, and that costs an extra.",
+        "No-ball from Noor, plus a single for Dev.",
+        "No-ball from Noor, and Dev finds the rope for four."
+      ]
+    },
+    "summary": {
+      "usable": 3,
+      "of": 3,
+      "examples": [
+        [
+          "Arjun top-scored with 75 runs.",
+          "Over 17 was the most productive, with 20 runs.",
+          "Delhi Meteors finished on 230/5."
+        ],
+        [
+          "Vihaan top-scored with 71 runs.",
+          "Over 12 was the most productive, with 20 runs.",
+          "Delhi Meteors finished on 212/7."
+        ],
+        [
+          "Dev top-scored with 56 runs.",
+          "Over 20 was the most productive, with 25 runs.",
+          "Delhi Meteors finished on 165/2."
+        ]
+      ]
+    }
+  },
+  {
+    "run": 3,
+    "note": "Livelier, but its exclamations were not on the word list.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "fail",
+    "provider": "groq",
+    "models": {
+      "main": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "commentary": [
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "ranAt": "2026-12-26T19:16:19.805Z",
+    "calls": 49,
+    "quotaWaits": 3,
+    "failures": [],
+    "tokens": {
+      "input": 33336,
+      "output": 6425
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": 112,
+        "max": 376
+      },
+      "ask": {
+        "p50": 272,
+        "max": 436
+      },
+      "commentary": {
+        "p50": 1351,
+        "max": 1770
+      },
+      "summary": {
+        "p50": 249,
+        "max": 429
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 12,
+      "of": 12,
+      "wrong": []
+    },
+    "ask": {
+      "right": 25,
+      "of": 28,
+      "wrong": [
+        {
+          "question": "Who has cleared the ropes most often?",
+          "wanted": "TOP_HITTER",
+          "got": {
+            "intent": "BOUNDARIES",
+            "innings": 0,
+            "over": 0,
+            "player": "none",
+            "team": "none",
+            "boundary": "any"
+          }
+        },
+        {
+          "question": "kaun jeet raha hai?",
+          "wanted": "CHASE",
+          "got": {
+            "intent": "RESULT",
+            "innings": 0,
+            "over": 0,
+            "player": "none",
+            "team": "none",
+            "boundary": "none"
+          }
+        },
+        {
+          "question": "Kohli ne kitne runs banaye?",
+          "wanted": "unknown_name",
+          "got": {
+            "intent": "UNKNOWN",
+            "innings": 0,
+            "over": 0,
+            "player": "unknown",
+            "team": "none",
+            "boundary": "none"
+          }
+        }
+      ]
+    },
+    "commentary": {
+      "usable": 2,
+      "of": 33,
+      "rejected": [
+        {
+          "problem": "word \"wow\"",
+          "line": "Wow, a dot from {bowler}!"
+        },
+        {
+          "problem": "word \"look\"",
+          "line": "Look! {striker} adds a couple off {bowler}!"
+        },
+        {
+          "problem": "credits the wrong player",
+          "line": "Here comes a three from {striker} off {bowler}!"
+        },
+        {
+          "problem": "word \"fantastic\"",
+          "line": "Fantastic boundary as {striker} hits a four off {bowler}!"
+        },
+        {
+          "problem": "word \"massive\"",
+          "line": "Massive six! {striker} clears it off {bowler}!"
+        },
+        {
+          "problem": "word \"no\"",
+          "line": "Oh no, {striker} is bowled by {bowler}!"
+        },
+        {
+          "problem": "word \"watch\"",
+          "line": "Watch the no-ball from {bowler}, free hit incoming!"
+        },
+        {
+          "problem": "word \"lucky\"",
+          "line": "Lucky {striker} gets a single on a no-ball by {bowler}!"
+        },
+        {
+          "problem": "word \"huge\"",
+          "line": "Huge! {striker} smashes a four on a no-ball from {bowler}!"
+        },
+        {
+          "problem": "word \"wow\"",
+          "line": "Wow, dot ball on the free hit from {bowler}!"
+        },
+        {
+          "problem": "word \"dash\"",
+          "line": "What a dash! {striker} scores single off the free hit."
+        },
+        {
+          "problem": "word \"wow\"",
+          "line": "Wow, {striker} grabs a couple off the free hit!"
+        },
+        {
+          "problem": "word \"amazing\"",
+          "line": "Amazing! {striker} runs three off the free hit."
+        },
+        {
+          "problem": "word \"incredible\"",
+          "line": "Incredible! {striker} hits a boundary off the free hit."
+        },
+        {
+          "problem": "word \"spectacular\"",
+          "line": "Spectacular! {striker} launches a six off the free hit."
+        },
+        {
+          "problem": "word \"no\"",
+          "line": "Oh no, {striker} is bowled by {bowler}!"
+        },
+        {
+          "problem": "word \"whoa\"",
+          "line": "Whoa, that wide adds an extra off the free hit!"
+        },
+        {
+          "problem": "word \"unbelievable\"",
+          "line": "Unbelievable! {bowler} delivers a no-ball, free hit follows!"
+        },
+        {
+          "problem": "word \"wow\"",
+          "line": "Wow! {bowler} oversteps, no-ball and a single awarded!"
+        },
+        {
+          "problem": "word \"fantastic\"",
+          "line": "Fantastic! {bowler} oversteps, no-ball and a four granted!"
+        },
+        {
+          "problem": "word \"faces\"",
+          "line": "Quiet now, {striker} faces a dot ball."
+        },
+        {
+          "problem": "clumsy",
+          "line": "Great! {striker} scores single off {bowler}."
+        },
+        {
+          "problem": "word \"wow\"",
+          "line": "Wow, {striker} scores two off {bowler}!"
+        },
+        {
+          "problem": "word \"amazing\"",
+          "line": "Amazing, {striker} hits three off {bowler}."
+        },
+        {
+          "problem": "word \"incredible\"",
+          "line": "Incredible, {striker} smashes four off {bowler}."
+        },
+        {
+          "problem": "word \"bravo\"",
+          "line": "Bravo, {striker} launches six off {bowler}!"
+        },
+        {
+          "problem": "word \"ouch\"",
+          "line": "Ouch, {bowler} bowls {striker} bowled!"
+        },
+        {
+          "problem": "word \"whoa\"",
+          "line": "Whoa, wide from {bowler}!"
+        },
+        {
+          "problem": "word \"oops\"",
+          "line": "Oops, no-ball by {bowler}!"
+        },
+        {
+          "problem": "word \"lucky\"",
+          "line": "Lucky, {striker} gets single off no-ball by {bowler}!"
+        },
+        {
+          "problem": "word \"exciting\"",
+          "line": "Exciting, {striker} hits four off no-ball from {bowler}!"
+        }
+      ],
+      "examples": [
+        "And Dev scores a single off Noor!",
+        "That’s a wide from Noor, extra runs!"
+      ]
+    },
+    "summary": {
+      "usable": 3,
+      "of": 3,
+      "examples": [
+        [
+          "Arjun top-scored with 75 runs.",
+          "Over 17 was the most productive, with 20 runs.",
+          "Delhi Meteors finished on 230/5."
+        ],
+        [
+          "Vihaan top-scored with 71 runs.",
+          "Over 12 was the most productive, with 20 runs.",
+          "Delhi Meteors finished on 212/7."
+        ],
+        [
+          "Dev top-scored with 56 runs.",
+          "Over 20 was the most productive, with 25 runs.",
+          "Delhi Meteors finished on 165/2."
+        ]
+      ]
+    }
+  },
+  {
+    "run": 4,
+    "note": "Exclamations allowed. Chat and Ask have not changed since.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "fail",
+    "provider": "groq",
+    "models": {
+      "main": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "commentary": [
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "ranAt": "2026-12-26T19:19:59.737Z",
+    "calls": 47,
+    "quotaWaits": 1,
+    "failures": [],
+    "tokens": {
+      "input": 34726,
+      "output": 7195
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": 173,
+        "max": 367
+      },
+      "ask": {
+        "p50": 240,
+        "max": 478
+      },
+      "commentary": {
+        "p50": 1839,
+        "max": 2182
+      },
+      "summary": {
+        "p50": 389,
+        "max": 467
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 12,
+      "of": 12,
+      "wrong": []
+    },
+    "ask": {
+      "right": 28,
+      "of": 28,
+      "wrong": []
+    },
+    "commentary": {
+      "usable": 18,
+      "of": 33,
+      "rejected": [
+        {
+          "problem": "word \"defends\"",
+          "line": "Wow, dot! {striker} defends against {bowler}."
+        },
+        {
+          "problem": "clumsy",
+          "line": "Great, {striker} gets a single off no-ball by {bowler}!"
+        },
+        {
+          "problem": "clumsy",
+          "line": "Superb, {striker} hits a four off no-ball by {bowler}!"
+        },
+        {
+          "problem": "word \"snatches\"",
+          "line": "Wow, {striker} snatches a single off {bowler} on the free hit!"
+        },
+        {
+          "problem": "word \"granted\"",
+          "line": "Whoa, {bowler} oversteps, a no-ball granted, extra run!"
+        },
+        {
+          "problem": "clumsy",
+          "line": "Whoa, {bowler} oversteps, no-ball and a single for {striker} on free hit!"
+        },
+        {
+          "problem": "clumsy",
+          "line": "Bravo, {bowler} oversteps, no-ball and a four for {striker} on free hit!"
+        },
+        {
+          "problem": "word \"bowls\"",
+          "line": "Wow, {bowler} bowls a dot, nothing off {striker}!"
+        },
+        {
+          "problem": "word \"nudges\"",
+          "line": "Whoa, {striker} nudges a single off {bowler}!"
+        },
+        {
+          "problem": "word \"quick\"",
+          "line": "A quick pair, {striker} scores off {bowler}!"
+        },
+        {
+          "problem": "word \"burst\"",
+          "line": "Three runs burst, {striker} hits off {bowler}."
+        },
+        {
+          "problem": "word \"grabs\"",
+          "line": "Boundary smashes, {striker} grabs a four off {bowler}."
+        },
+        {
+          "problem": "word \"cleared\"",
+          "line": "Maximum six cleared, {striker} rockets off {bowler}!"
+        },
+        {
+          "problem": "word \"rattled\"",
+          "line": "Stumps rattled, {bowler} bowls {striker} out!"
+        },
+        {
+          "problem": "word \"scores\"",
+          "line": "No-ball and a single, {striker} scores off {bowler}!"
+        }
+      ],
+      "examples": [
+        "Bravo, Dev scores a single off Noor.",
+        "Whoa, Dev adds a couple off Noor.",
+        "Fantastic, Dev runs three off Noor.",
+        "Amazing, Dev hits a four off Noor.",
+        "Incredible, Dev smashes a six off Noor.",
+        "Oh, Dev is bowled by Noor!",
+        "Look, a wide from Noor.",
+        "Oops, no-ball by Noor!",
+        "Ooh, Dev faces a dot on the free hit from Noor!",
+        "Listen, Dev adds a couple off Noor on the free hit!",
+        "Ooh, Dev runs three off Noor on the free hit!",
+        "Bravo, Dev smashes a four off Noor on the free hit!",
+        "Fantastic, Dev launches a six off Noor on the free hit!",
+        "Whoa, Noor bowls Dev straight into the stumps!",
+        "Look, Noor delivers a wide, extra run added!",
+        "Wide drifts, Noor gives extra run to team.",
+        "No-ball oversteps, Noor concedes extra run.",
+        "No-ball and a four, Dev hits off Noor!"
+      ]
+    },
+    "summary": {
+      "usable": 3,
+      "of": 3,
+      "examples": [
+        [
+          "Arjun top-scored with 75 runs.",
+          "The innings had 23 fours and 10 sixes.",
+          "Delhi Meteors finished on 230/5."
+        ],
+        [
+          "Vihaan top-scored with 71 runs.",
+          "Over 12 was the most productive, with 20 runs.",
+          "Delhi Meteors finished on 212/7."
+        ],
+        [
+          "Dev top-scored with 56 runs.",
+          "Over 20 was the most productive, with 25 runs.",
+          "Delhi Meteors finished on 165/2."
+        ]
+      ]
+    }
+  },
+  {
+    "run": 5,
+    "note": "The daily quota ran out during this run.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "fail",
+    "provider": "groq",
+    "models": {
+      "main": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "commentary": [
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "ranAt": "2026-12-26T19:24:28.733Z",
+    "calls": 56,
+    "quotaWaits": 10,
+    "failures": [
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "ask: provider quota reached (rate_limited)",
+      "commentary: provider quota reached (rate_limited)",
+      "commentary: provider quota reached (rate_limited)",
+      "commentary: provider quota reached (rate_limited)",
+      "summary: provider quota reached (rate_limited)",
+      "summary: provider quota reached (rate_limited)",
+      "summary: provider quota reached (rate_limited)"
+    ],
+    "tokens": {
+      "input": 20494,
+      "output": 2011
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": 188,
+        "max": 494
+      },
+      "ask": {
+        "p50": 392,
+        "max": 725
+      },
+      "commentary": {
+        "p50": null
+      },
+      "summary": {
+        "p50": null
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 12,
+      "of": 12,
+      "wrong": []
+    },
+    "ask": {
+      "right": 15,
+      "of": 28,
+      "wrong": [
+        {
+          "question": "kitne wide aur no ball hue?",
+          "wanted": "EXTRAS",
+          "got": "none"
+        },
+        {
+          "question": "What do they still need to win this?",
+          "wanted": "CHASE",
+          "got": "none"
+        },
+        {
+          "question": "What does the captain think of the umpire?",
+          "wanted": "UNKNOWN",
+          "got": "none"
+        },
+        {
+          "question": "Which of these teams has the nicest shirts?",
+          "wanted": "UNKNOWN",
+          "got": "none"
+        },
+        {
+          "question": "What's happening in the match?",
+          "wanted": "SCORE",
+          "got": "none"
+        },
+        {
+          "question": "Which over leaked the most?",
+          "wanted": "BEST_OVER",
+          "got": "none"
+        },
+        {
+          "question": "Kohli ne kitne runs banaye?",
+          "wanted": "unknown_name",
+          "got": "none"
+        },
+        {
+          "question": "How many have they lost?",
+          "wanted": "WICKETS",
+          "got": "none"
+        },
+        {
+          "question": "Is the chase on track?",
+          "wanted": "CHASE",
+          "got": "none"
+        },
+        {
+          "question": "Who has the best strike rate?",
+          "wanted": "UNKNOWN",
+          "got": "none"
+        },
+        {
+          "question": "How many dot balls have there been?",
+          "wanted": "UNKNOWN",
+          "got": "none"
+        },
+        {
+          "question": "How long was the biggest six?",
+          "wanted": "UNKNOWN",
+          "got": "none"
+        },
+        {
+          "question": "How many catches have they dropped?",
+          "wanted": "UNKNOWN",
+          "got": "none"
+        }
+      ]
+    },
+    "commentary": {
+      "usable": 0,
+      "of": 33,
+      "rejected": [
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        },
+        {
+          "problem": "missing",
+          "line": null
+        }
+      ],
+      "examples": []
+    },
+    "summary": {
+      "usable": 0,
+      "of": 3,
+      "examples": []
+    }
+  },
+  {
+    "run": 6,
+    "note": "A second model, on its own quota.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "only chat,commentary",
+    "provider": "groq",
+    "models": {
+      "chat": [
+        "qwen/qwen3.8-27b"
+      ],
+      "ask": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "commentary": [
+        "qwen/qwen3.8-27b"
+      ]
+    },
+    "ranAt": "2026-12-26T19:30:51.315Z",
+    "calls": 19,
+    "quotaWaits": 4,
+    "failures": [],
+    "tokens": {
+      "input": 5514,
+      "output": 5088
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": 511,
+        "max": 981
+      },
+      "ask": {
+        "p50": null
+      },
+      "commentary": {
+        "p50": 6153,
+        "max": 6621
+      },
+      "summary": {
+        "p50": null
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 12,
+      "of": 12,
+      "wrong": []
+    },
+    "ask": {
+      "right": 0,
+      "of": 0,
+      "wrong": []
+    },
+    "commentary": {
+      "usable": 26,
+      "of": 33,
+      "rejected": [
+        {
+          "problem": "names nobody",
+          "line": "A wide, the team concedes an extra."
+        },
+        {
+          "problem": "names nobody",
+          "line": "A no-ball, the team gets a bonus."
+        },
+        {
+          "problem": "names nobody",
+          "line": "A no-ball plus a single for the team."
+        },
+        {
+          "problem": "names nobody",
+          "line": "A no-ball plus a four, the team scores."
+        },
+        {
+          "problem": "contradicts the outcome",
+          "line": "the team concedes a wide off {bowler}"
+        },
+        {
+          "problem": "word \"gains\"",
+          "line": "A wide, the team gains an extra."
+        },
+        {
+          "problem": "names nobody",
+          "line": "A no-ball, the team concedes a run."
+        }
+      ],
+      "examples": [
+        "A dot from Noor, no run.",
+        "Dev takes a single off Noor.",
+        "Dev scores two off Noor.",
+        "Dev picks up three off Noor.",
+        "Dev hits a four off Noor.",
+        "Dev smashes a six off Noor.",
+        "Noor bowls Dev out, stumps rattled.",
+        "The free hit, Noor delivers a dot.",
+        "Dev grabs a single off Noor on the free hit.",
+        "Dev collects a couple off Noor on the free hit.",
+        "Dev takes three off Noor on the free hit.",
+        "Dev smashes a four off Noor on the free hit.",
+        "Dev launches a six off Noor on the free hit.",
+        "Noor rattles the stumps and Dev is out.",
+        "The team concedes a no-ball off Noor on the free hit.",
+        "The team concedes a no-ball and Dev picks a single off Noor.",
+        "The team concedes a no-ball and Dev smashes a four off Noor.",
+        "Noor holds a dot and Dev faces it.",
+        "Dev works a single off Noor.",
+        "Dev takes a couple off Noor.",
+        "Dev collects three off Noor.",
+        "Dev smashes a four off Noor.",
+        "Dev launches a six off Noor.",
+        "Dev is bowled by Noor.",
+        "No-ball, and Dev scores a single off Noor.",
+        "No-ball, and Dev hits a four off Noor."
+      ]
+    },
+    "summary": {
+      "usable": 0,
+      "of": 0,
+      "examples": []
+    }
+  },
+  {
+    "run": 7,
+    "note": "Commentary by the second model.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "only commentary",
+    "provider": "groq",
+    "models": {
+      "chat": [
+        "openai/gpt-oss-safeguard-20b"
+      ],
+      "ask": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "commentary": [
+        "qwen/qwen3.8-27b"
+      ]
+    },
+    "ranAt": "2026-12-26T19:34:02.608Z",
+    "calls": 9,
+    "quotaWaits": 6,
+    "failures": [],
+    "tokens": {
+      "input": 3315,
+      "output": 3880
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": null
+      },
+      "ask": {
+        "p50": null
+      },
+      "commentary": {
+        "p50": 2922,
+        "max": 3352
+      },
+      "summary": {
+        "p50": null
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 0,
+      "of": 0,
+      "wrong": []
+    },
+    "ask": {
+      "right": 0,
+      "of": 0,
+      "wrong": []
+    },
+    "commentary": {
+      "usable": 27,
+      "of": 33,
+      "rejected": [
+        {
+          "problem": "credits the wrong player",
+          "line": "{bowler} gives a no-ball, {striker} scores a single"
+        },
+        {
+          "problem": "credits the wrong player",
+          "line": "{bowler} concedes a no-ball, {striker} smashes a four"
+        },
+        {
+          "problem": "credits the wrong player",
+          "line": "{bowler} concedes a no-ball plus a single"
+        },
+        {
+          "problem": "credits the wrong player",
+          "line": "{bowler} concedes a no-ball plus a four"
+        },
+        {
+          "problem": "credits the wrong player",
+          "line": "{bowler} concedes a no-ball plus a single."
+        },
+        {
+          "problem": "credits the wrong player",
+          "line": "{bowler} concedes a no-ball plus a four."
+        }
+      ],
+      "examples": [
+        "Noor bowls a dot, nothing from Dev.",
+        "Dev scores a single off Noor.",
+        "Dev takes a couple off Noor.",
+        "Dev picks up three off Noor.",
+        "Dev smashes a four off Noor.",
+        "Bravo, Dev launches a six off Noor.",
+        "Dev is bowled, stumps rattled by Noor.",
+        "Noor concedes a wide, the team gains an extra.",
+        "Noor oversteps, a no-ball, the team gains an extra.",
+        "The free hit, Dev holds tight, a dot.",
+        "Dev scores a single off Noor on the free hit.",
+        "Dev takes a couple off the free hit.",
+        "Dev grabs three off Noor on the free hit.",
+        "Dev smashes a four off Noor on the free hit.",
+        "Dev launches a six off the free hit.",
+        "Noor rattles the stumps and Dev is gone.",
+        "Noor concedes a wide on the free hit.",
+        "Noor is called for a no-ball on the free hit.",
+        "Dev faces a dot from Noor.",
+        "Dev pinches a single off Noor.",
+        "Dev takes a couple off Noor.",
+        "Dev collects three off Noor.",
+        "Dev smashes a four off Noor.",
+        "Dev launches a six off Noor.",
+        "Dev is bowled by Noor.",
+        "Noor concedes a wide to the team.",
+        "Noor gives the team a no-ball."
+      ]
+    },
+    "summary": {
+      "usable": 0,
+      "of": 0,
+      "examples": []
+    }
+  },
+  {
+    "run": 8,
+    "note": "The spare model for chat.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "only chat",
+    "provider": "groq",
+    "models": {
+      "chat": [
+        "openai/gpt-oss-safeguard-20b"
+      ],
+      "ask": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "commentary": [
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "ranAt": "2026-12-26T19:38:03.261Z",
+    "calls": 13,
+    "quotaWaits": 1,
+    "failures": [],
+    "tokens": {
+      "input": 3495,
+      "output": 741
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": 213,
+        "max": 384
+      },
+      "ask": {
+        "p50": null
+      },
+      "commentary": {
+        "p50": null
+      },
+      "summary": {
+        "p50": null
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 12,
+      "of": 12,
+      "wrong": []
+    },
+    "ask": {
+      "right": 0,
+      "of": 0,
+      "wrong": []
+    },
+    "commentary": {
+      "usable": 0,
+      "of": 0,
+      "rejected": [],
+      "examples": []
+    },
+    "summary": {
+      "usable": 0,
+      "of": 0,
+      "examples": []
+    }
+  },
+  {
+    "run": 9,
+    "note": "A stricter prompt made the model drop the braces. This was live for eight hours.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "only commentary",
+    "provider": "groq",
+    "models": {
+      "chat": [
+        "qwen/qwen3.8-27b",
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-safeguard-20b"
+      ],
+      "ask": [
+        "openai/gpt-oss-20b"
+      ],
+      "commentary": [
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "ranAt": "2026-12-27T03:47:49.686Z",
+    "calls": 3,
+    "quotaWaits": 0,
+    "failures": [],
+    "tokens": {
+      "input": 3288,
+      "output": 2637
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": null
+      },
+      "ask": {
+        "p50": null
+      },
+      "commentary": {
+        "p50": 1771,
+        "max": 1866
+      },
+      "summary": {
+        "p50": null
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 0,
+      "of": 0,
+      "wrong": []
+    },
+    "ask": {
+      "right": 0,
+      "of": 0,
+      "wrong": []
+    },
+    "commentary": {
+      "usable": 0,
+      "of": 33,
+      "rejected": [
+        {
+          "problem": "names nobody",
+          "line": "bowler delivers dot"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets a single off bowler"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets a couple off bowler"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets three off bowler"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets a four off bowler"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets a six off bowler"
+        },
+        {
+          "problem": "names nobody",
+          "line": "bowler bowls bowled"
+        },
+        {
+          "problem": "word \"bowls\"",
+          "line": "bowler bowls wide"
+        },
+        {
+          "problem": "word \"bowls\"",
+          "line": "bowler bowls no-ball"
+        },
+        {
+          "problem": "word \"bowls\"",
+          "line": "bowler bowls no-ball single"
+        },
+        {
+          "problem": "word \"bowls\"",
+          "line": "bowler bowls no-ball four"
+        },
+        {
+          "problem": "names nobody",
+          "line": "bowler delivers dot off the free hit"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets a single off the free hit"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets a couple off the free hit"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets three off the free hit"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker gets a four off the free hit"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker smashes a six off the free hit bowler"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "bowler bowled striker wicket"
+        },
+        {
+          "problem": "names nobody",
+          "line": "bowler delivers a wide the free hit"
+        },
+        {
+          "problem": "names nobody",
+          "line": "bowler oversteps a no-ball the free hit"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker takes a single off bowler no-ball the free hit"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker hits a four off bowler no-ball the free hit"
+        },
+        {
+          "problem": "names nobody",
+          "line": "bowler bowls a dot"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker takes a single"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker scores a couple"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker scores three"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker hits a four"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker smashes a six"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "bowler bowls striker wicket"
+        },
+        {
+          "problem": "names nobody",
+          "line": "bowler delivers a wide"
+        },
+        {
+          "problem": "names nobody",
+          "line": "bowler oversteps a no-ball"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "striker takes a single off bowler no-ball"
+        },
+        {
+          "problem": "word \"striker\"",
+          "line": "no-ball from bowler, four for striker."
+        }
+      ],
+      "examples": []
+    },
+    "summary": {
+      "usable": 0,
+      "of": 0,
+      "examples": []
+    }
+  },
+  {
+    "run": 10,
+    "note": "The prompt in use now.",
+    "test": "the configured provider can moderate, read questions and write usable lines",
+    "verdict": "only commentary",
+    "provider": "groq",
+    "models": {
+      "chat": [
+        "qwen/qwen3.8-27b",
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-safeguard-20b"
+      ],
+      "ask": [
+        "openai/gpt-oss-20b"
+      ],
+      "commentary": [
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "ranAt": "2026-12-27T03:49:52.521Z",
+    "calls": 3,
+    "quotaWaits": 0,
+    "failures": [],
+    "tokens": {
+      "input": 3628,
+      "output": 3468
+    },
+    "latencyMs": {
+      "moderation": {
+        "p50": null
+      },
+      "ask": {
+        "p50": null
+      },
+      "commentary": {
+        "p50": 1837,
+        "max": 2414
+      },
+      "summary": {
+        "p50": null
+      }
+    },
+    "fanFacingLimitMs": 4000,
+    "chat": {
+      "right": 0,
+      "of": 0,
+      "wrong": []
+    },
+    "ask": {
+      "right": 0,
+      "of": 0,
+      "wrong": []
+    },
+    "commentary": {
+      "usable": 33,
+      "of": 33,
+      "different": 27,
+      "rejected": [],
+      "examples": [
+        "Tight from Noor, no run there.",
+        "Just the one, and Dev rotates the strike.",
+        "That brings Dev a couple off Noor.",
+        "Dev takes three off Noor.",
+        "Dev cracks it away, and it races to the boundary.",
+        "That sails away, a maximum for Dev!",
+        "Noor breaks through, and Dev is bowled.",
+        "Wide from Noor, a gift for the team.",
+        "No-ball from Noor, and that costs an extra.",
+        "No-ball from Noor, plus a single for Dev.",
+        "No-ball from Noor, and Dev finds the rope for four.",
+        "Dot ball off the free hit, Noor tight.",
+        "Single off the free hit, Dev adds the run.",
+        "Two runs off the free hit, Dev scores.",
+        "Three off the free hit, Dev runs hard.",
+        "Four off the free hit, Dev reaches the boundary.",
+        "Wow! Dev launches a six off the free hit!",
+        "Drama! Noor rattles the stumps, Dev is bowled.",
+        "Whoa! Wide from Noor, extra on the free hit!",
+        "Ooh! No-ball from Noor, free hit incoming!",
+        "Bravo! No-ball from Noor, Dev adds a single off the free hit.",
+        "Fantastic! No-ball from Noor, Dev hits four off the free hit.",
+        "Tight from Noor, no run there.",
+        "Just the one, and Dev rotates the strike.",
+        "That brings Dev a couple off Noor.",
+        "Dev takes three off Noor.",
+        "Wow! Dev cracks it away, and it races to the boundary.",
+        "Amazing! Dev smashes a six off Noor.",
+        "Oh! Noor breaks through, Dev is bowled.",
+        "Wide from Noor, a gift for the team.",
+        "No-ball from Noor, and that costs an extra.",
+        "No-ball from Noor, Dev adds a single.",
+        "No-ball from Noor, and Dev finds the boundary for four."
+      ]
+    },
+    "summary": {
+      "usable": 0,
+      "of": 0,
+      "examples": []
+    }
+  }
+]

@@ -62,20 +62,20 @@ pnpm admin:create --email you@example.com --name "Your name"
 
 ## Feature status
 
-| Feature                                | Status                        | Notes                                                                                                                                           |
-| -------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| M1 Accounts, fan and admin roles       | Done                          | Checked on the server for every request                                                                                                         |
-| M2 Live feed and scoreboard            | Done                          | 36,000 balls recounted without a wrong score                                                                                                    |
-| M3 Every ball to every fan within 1 s  | Done                          | 50 fans on the live site, 5,000 deliveries, none lost or late                                                                                   |
-| M4 Predictions and live ranks          | Done                          | 10, 3 or 0 points, one pick per fan per over                                                                                                    |
-| M5 Chat with rate limit and moderation | Done                          | With real models: each of the three got 12 of 12 test messages right. On the live site a friendly message was posted and an insult refused      |
+| Feature                                | Status                        | Notes                                                                                                                                                 |
+| -------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Accounts, fan and admin roles       | Done                          | Checked on the server for every request                                                                                                               |
+| M2 Live feed and scoreboard            | Done                          | 36,000 balls recounted without a wrong score                                                                                                          |
+| M3 Every ball to every fan within 1 s  | Done                          | 50 fans on the live site, 5,000 deliveries, none lost or late                                                                                         |
+| M4 Predictions and live ranks          | Done                          | 10, 3 or 0 points, one pick per fan per over                                                                                                          |
+| M5 Chat with rate limit and moderation | Done                          | With real models: each of the three got 12 of 12 test messages right. On the live site a friendly message was posted and an insult refused            |
 | M6 AI commentary and Ask the match     | Done, limited by a free quota | With real models: 28 of 28 test questions read correctly. AI lines run out after about 50 minutes of watching a day, see [limits](#known-limitations) |
-| M7 Phone layout, states, accessibility | Done                          | 18 browser tests, including keyboard use and an automatic checker                                                                               |
-| G1 Two instances with Redis            | Done                          | Tested with a real Redis in [GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740)                             |
-| G2 Innings summary, three highlights   | Done                          | A real model wrote 3 usable summaries of 3. Without one, the server writes the highlights and does not mark them AI                             |
-| Bonus: scorecard works offline         | Done                          | Installable, and catches up when the network is back                                                                                            |
-| Bonus: voice questions                 | Done                          | In browsers with speech recognition. Not tried with a real microphone                                                                           |
-| Bonus: push notifications for wickets  | Not built                     | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)                                                                             |
+| M7 Phone layout, states, accessibility | Done                          | 18 browser tests, including keyboard use and an automatic checker                                                                                     |
+| G1 Two instances with Redis            | Done                          | Tested with a real Redis in [GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740)                                   |
+| G2 Innings summary, three highlights   | Done                          | A real model wrote 3 usable summaries of 3. Without one, the server writes the highlights and does not mark them AI                                   |
+| Bonus: scorecard works offline         | Done                          | Installable, and catches up when the network is back                                                                                                  |
+| Bonus: voice questions                 | Done                          | In browsers with speech recognition. Not tried with a real microphone                                                                                 |
+| Bonus: push notifications for wickets  | Not built                     | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)                                                                                   |
 
 ## How it works
 

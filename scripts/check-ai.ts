@@ -264,7 +264,13 @@ const report = {
   fanFacingLimitMs: config.AI_TIMEOUT_MS,
   chat: { right: chat.length - wrongChat.length, of: chat.length, wrong: wrongChat },
   ask: { right: questions.length - wrongAsk.length, of: questions.length, wrong: wrongAsk },
-  commentary: { usable: examples.length, of: samples.length, rejected, examples },
+  commentary: {
+    usable: examples.length,
+    of: samples.length,
+    different: new Set(examples).size,
+    rejected,
+    examples,
+  },
   summary: { usable: summaries.length, of: innings, examples: summaries },
 };
 console.log(JSON.stringify(report, null, 2));

@@ -4,7 +4,7 @@ import type { CommentaryEvent, InningsSummaryEvent, Scorecard } from '@krikbuzz/
 import { applyBall } from '@krikbuzz/cricket';
 import type { Config } from '../config.ts';
 import type { Pool } from '../db/pool.ts';
-import { createPool, withTransaction } from '../db/pool.ts';
+import { closePool, createPool, withTransaction } from '../db/pool.ts';
 import type { Logger } from '../log.ts';
 import { readCycleBalls } from '../match/balls.ts';
 import { appendEvents, reserveEventIds } from '../realtime/events.ts';
@@ -325,7 +325,7 @@ export function createWorker(
     start: () => worker.start(),
     stop: async () => {
       await worker.stop();
-      await pool.end();
+      await closePool(pool);
     },
   };
 }

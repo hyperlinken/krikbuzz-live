@@ -10,7 +10,7 @@ import { authRoutes } from './auth/routes.ts';
 import { Moderator } from './chat/moderation.ts';
 import type { Config } from './config.ts';
 import { migrate } from './db/migrate.ts';
-import { createPool } from './db/pool.ts';
+import { closePool, createPool } from './db/pool.ts';
 import { createApp } from './http/app.ts';
 import { statusRoutes } from './http/status.ts';
 import type { Logger } from './log.ts';
@@ -129,7 +129,7 @@ export async function createReplica(config: Config, log: Logger): Promise<Replic
       await scheduler?.stop();
       await hub.close();
       await Promise.all([drained?.(), worker?.stop()]);
-      await Promise.all([pool.end(), feedPool.end()]);
+      await Promise.all([closePool(pool), closePool(feedPool)]);
       log.info('stopped');
     },
   };

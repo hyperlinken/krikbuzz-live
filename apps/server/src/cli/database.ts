@@ -1,6 +1,6 @@
 import { loadEnvFile } from '../config.ts';
 import type { Pool } from '../db/pool.ts';
-import { createPool } from '../db/pool.ts';
+import { closePool, createPool } from '../db/pool.ts';
 
 /**
  * Runs one command against the database and closes the connection afterwards. A host that offers
@@ -20,6 +20,6 @@ export async function withDatabase(work: (pool: Pool) => Promise<void>): Promise
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
   } finally {
-    await pool.end();
+    await closePool(pool);
   }
 }

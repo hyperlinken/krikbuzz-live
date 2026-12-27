@@ -66,7 +66,9 @@ describe('lines that fit the ball are published with the recorded names', () => 
       '{bowler} concedes a no-ball, {striker} smashes a four',
       'Noor concedes a no-ball, Dev smashes a four.',
     ],
-    // Left-out articles are put back.
+    // So are left-out braces and articles.
+    ['single', 'striker gets a single off bowler', 'Dev gets a single off Noor.'],
+    ['wide', 'The bowler strays wide.', 'Noor strays wide.'],
     ['single', '{striker} takes single off {bowler}.', 'Dev takes a single off Noor.'],
     ['freeHitSix', 'Six for {striker} on free hit!', 'Six for Dev on the free hit!'],
     [
@@ -142,13 +144,18 @@ test('the style examples keep the rules they teach', () => {
   expect(refused).toEqual([]);
 });
 
-test('the model is not shown a line it could hand straight back', () => {
-  for (let seq = 1; seq <= 30; seq += 1) {
-    const { instructions } = commentaryPrompt([{ ...balls.four, seq }]);
-    const shown = STYLE_EXAMPLES.filter(({ line }) => instructions.includes(line));
-    expect(shown).toHaveLength(3);
-    expect(shown.map(({ outcome }) => outcome)).not.toContain('four');
-  }
+test('the examples change from batch to batch, with more of them for a repeated outcome', () => {
+  const shownFor = (seq: number, count: number) => {
+    const batch = Array.from({ length: count }, (_, index) => ({
+      ...balls.four,
+      seq: seq + index,
+    }));
+    const { instructions } = commentaryPrompt(batch);
+    return STYLE_EXAMPLES.filter(({ line }) => instructions.includes(line)).map(({ line }) => line);
+  };
+  expect(shownFor(1, 1)).toHaveLength(1);
+  expect(shownFor(1, 1)).not.toEqual(shownFor(2, 1));
+  expect(shownFor(1, 8)).toHaveLength(3);
 });
 
 test('one bad line in a batch costs only that line', () => {

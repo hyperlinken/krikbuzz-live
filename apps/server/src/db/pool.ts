@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import pg from 'pg';
 
 const INT8 = 20;
@@ -40,6 +41,10 @@ export async function limitRole(pool: Pool): Promise<void> {
   }
 }
 
+/** How many connections each pool has, so that closing one can wait for the last to go. */
+const openConnections = new WeakMap<Pool, number>();
+const LONGEST_CLOSE_MS = 3000;
+
 export function createPool({ url, max, name, pooled, onError }: PoolOptions): Pool {
   const options = Object.entries(LIMITS).map(([setting, ms]) => `-c ${setting}=${ms}`);
   const pool = new pg.Pool({
@@ -54,7 +59,23 @@ export function createPool({ url, max, name, pooled, onError }: PoolOptions): Po
   });
   // An idle connection dropping is routine (failover, restart). The next query reconnects.
   pool.on('error', (error) => onError?.(error));
+  const count = (change: number) => () =>
+    openConnections.set(pool, (openConnections.get(pool) ?? 0) + change);
+  pool.on('connect', count(1));
+  pool.on('remove', count(-1));
   return pool;
+}
+
+/**
+ * Closes a pool and waits until its connections are gone. `pool.end()` alone resolves as soon as it
+ * has asked them to close, and a host that then freezes the process would leave them open.
+ */
+export async function closePool(pool: Pool): Promise<void> {
+  await pool.end();
+  const tooLong = AbortSignal.timeout(LONGEST_CLOSE_MS);
+  while ((openConnections.get(pool) ?? 0) > 0 && !tooLong.aborted) {
+    await once(pool, 'remove', { signal: tooLong }).catch(() => {});
+  }
 }
 
 /** Runs `work` on one connection. Commits when it resolves and rolls back when it throws. */
