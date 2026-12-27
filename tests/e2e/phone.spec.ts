@@ -1,4 +1,5 @@
 import { bucketFor, pointsFor } from '@krikbuzz/cricket';
+import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { openTab, scorecardAt, shownScore, signUp, storedBalls } from './fan.ts';
 
@@ -31,13 +32,34 @@ test('every ball gets a line that says whether the model wrote it', async ({ pag
   );
 });
 
+/** An over that starts between the two clicks takes the choice away, so a fan chooses again. */
+const pickSixToTen = (card: Locator) =>
+  expect(async () => {
+    await card.getByRole('radio', { name: '6–10' }).check({ timeout: 1000 });
+    await card.getByRole('button', { name: 'Lock in 6–10' }).click({ timeout: 1000 });
+  }).toPass();
+
+test('a choice that was not locked in is dropped when its over starts', async ({ page }) => {
+  await page.goto('/');
+  const card = page.getByRole('region', { name: /Pick total runs/ });
+  const lockIn = card.getByRole('button', { name: 'Lock in 6–10' });
+  await expect(async () => {
+    await card.getByRole('radio', { name: '6–10' }).check({ timeout: 1000 });
+    await expect(lockIn).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const over = await card.getByRole('heading').innerText();
+  await expect(card.getByRole('heading')).not.toHaveText(over, { timeout: 20_000 });
+  await expect(card.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(lockIn).toHaveCount(0);
+  await pickSixToTen(card);
+});
+
 test('a guest picks, signs in, and the same pick is locked, scored and ranked', async ({
   page,
 }) => {
   await page.goto('/');
   const card = page.getByRole('region', { name: /Pick total runs/ });
-  await card.getByRole('radio', { name: '6–10' }).check();
-  await card.getByRole('button', { name: 'Lock in 6–10' }).click();
+  await pickSixToTen(card);
   await signUp(page, 'Pick Fan');
   // The card moves on with the match, so a pick made just in time may already be the over in play.
   const accepted = card.getByText(/6–10 runs locked in|You picked 6–10|Your 6–10 earned/);
@@ -46,8 +68,7 @@ test('a guest picks, signs in, and the same pick is locked, scored and ranked', 
   if (await changed.isVisible()) {
     // The over began during sign-up. The old choice must not have moved to the next one.
     await expect(card.getByRole('radio', { checked: true })).toHaveCount(0);
-    await card.getByRole('radio', { name: '6–10' }).check();
-    await card.getByRole('button', { name: 'Lock in 6–10' }).click();
+    await pickSixToTen(card);
     await expect(accepted.first()).toBeVisible();
   }
 
