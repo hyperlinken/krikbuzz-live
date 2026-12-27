@@ -62,20 +62,20 @@ pnpm admin:create --email you@example.com --name "Your name"
 
 ## Feature status
 
-| Feature                                | Status                        | Notes                                                                                                                                                 |
-| -------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M1 Accounts, fan and admin roles       | Done                          | Checked on the server for every request                                                                                                               |
-| M2 Live feed and scoreboard            | Done                          | 36,000 balls recounted without a wrong score                                                                                                          |
-| M3 Every ball to every fan within 1 s  | Done                          | 50 fans on the live site, 5,000 deliveries, none lost or late                                                                                         |
-| M4 Predictions and live ranks          | Done                          | 10, 3 or 0 points, one pick per fan per over                                                                                                          |
-| M5 Chat with rate limit and moderation | Done                          | With real models: each of the three got 12 of 12 test messages right. On the live site a friendly message was posted and an insult refused            |
-| M6 AI commentary and Ask the match     | Done, limited by a free quota | With real models: 28 of 28 test questions read correctly. AI lines run out after about 50 minutes of watching a day, see [limits](#known-limitations) |
-| M7 Phone layout, states, accessibility | Done                          | 18 browser tests, including keyboard use and an automatic checker                                                                                     |
-| G1 Two instances with Redis            | Done                          | Tested with a real Redis in [GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740)                                   |
-| G2 Innings summary, three highlights   | Done                          | A real model wrote 3 usable summaries of 3. Without one, the server writes the highlights and does not mark them AI                                   |
-| Bonus: scorecard works offline         | Done                          | Installable, and catches up when the network is back                                                                                                  |
-| Bonus: voice questions                 | Done                          | In browsers with speech recognition. Not tried with a real microphone                                                                                 |
-| Bonus: push notifications for wickets  | Not built                     | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)                                                                                   |
+| Feature                                | Status                        | Notes                                                                                                                                                                                                                                              |
+| -------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Accounts, fan and admin roles       | Done                          | Checked on the server for every request                                                                                                                                                                                                            |
+| M2 Live feed and scoreboard            | Done                          | 36,000 balls recounted without a wrong score                                                                                                                                                                                                       |
+| M3 Every ball to every fan within 1 s  | Done                          | 50 fans on the live site, 5,000 deliveries, none lost or late                                                                                                                                                                                      |
+| M4 Predictions and live ranks          | Done                          | 10, 3 or 0 points, one pick per fan per over                                                                                                                                                                                                       |
+| M5 Chat with rate limit and moderation | Done                          | With real models: each of the three got 12 of 12 test messages right. On the live site a friendly message was posted and an insult refused                                                                                                         |
+| M6 AI commentary and Ask the match     | Done, limited by a free quota | With real models: 28 of 28 test questions read correctly, 33 of 33 test lines usable. On the live site 94 of 100 balls had an AI line when the run ended. Lines run out after about 50 minutes of watching a day, see [limits](#known-limitations) |
+| M7 Phone layout, states, accessibility | Done                          | 18 browser tests, including keyboard use and an automatic checker                                                                                                                                                                                  |
+| G1 Two instances with Redis            | Done                          | Tested with a real Redis in [GitHub Actions](https://github.com/hyperlinken/krikbuzz-live/actions/runs/51988378740)                                                                                                                                |
+| G2 Innings summary, three highlights   | Done                          | Both innings of a game on the live site were summed up by a real model. Without one, the server writes the highlights and does not mark them AI                                                                                                    |
+| Bonus: scorecard works offline         | Done                          | Installable, and catches up when the network is back                                                                                                                                                                                               |
+| Bonus: voice questions                 | Done                          | In browsers with speech recognition. Not tried with a real microphone                                                                                                                                                                              |
+| Bonus: push notifications for wickets  | Not built                     | [Why not](ARCHITECTURE.md#not-built-push-notifications-for-wickets)                                                                                                                                                                                |
 
 ## How it works
 
@@ -163,13 +163,13 @@ This is about AI used to build the project. What the app itself does with AI is 
 documents on 26 and 27 December 2026. It worked from the brief, a build plan and a file of test vectors. Its commits
 carry a `Co-Authored-By` line.
 
-| Part                       | What the AI did                                        | How the result was checked                                                                                                                                                                                                                                                         |
-| -------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rules, database, live feed | Wrote the rules engine, the tables, the hub and replay | The supplied test vectors, 36,000 balls recounted, 50 fans, drills that kill a server                                                                                                                                                                                              |
-| Accounts, picks, chat      | Wrote the API and its limits                           | Tests on a real PostgreSQL, such as 20 picks sent at once and a pick that races the first ball                                                                                                                                                                                     |
-| AI features                | Wrote the prompts and the checks on what comes back    | A stand-in that also answers wrongly, slowly or not at all, then real models on Groq. The first real check failed: 14 of 16 questions and 20 of 33 commentary lines ([report](docs/evidence/ai-provider-first-run.json)). Prompts, word lists and rules were changed because of it |
-| The site                   | Wrote the pages, the styles and the offline part       | 18 browser tests, an accessibility checker, screenshots at several sizes                                                                                                                                                                                                           |
-| Documents                  | Wrote them, with figures taken from the saved reports  | Every step of this README followed in a fresh copy                                                                                                                                                                                                                                 |
+| Part                       | What the AI did                                        | How the result was checked                                                                                                                                                                                                                                                                                               |
+| -------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rules, database, live feed | Wrote the rules engine, the tables, the hub and replay | The supplied test vectors, 36,000 balls recounted, 50 fans, drills that kill a server                                                                                                                                                                                                                                    |
+| Accounts, picks, chat      | Wrote the API and its limits                           | Tests on a real PostgreSQL, such as 20 picks sent at once and a pick that races the first ball                                                                                                                                                                                                                           |
+| AI features                | Wrote the prompts and the checks on what comes back    | A stand-in that also answers wrongly, slowly or not at all, then real models on Groq. The first real check failed, with 14 of 16 questions and 20 of 33 commentary lines. A later prompt got 0 of 33 and was live for eight hours before a check caught it. [All ten runs](docs/evidence/ai-provider-runs.json) are kept |
+| The site                   | Wrote the pages, the styles and the offline part       | 18 browser tests, an accessibility checker, screenshots at several sizes                                                                                                                                                                                                                                                 |
+| Documents                  | Wrote them, with figures taken from the saved reports  | Every step of this README followed in a fresh copy                                                                                                                                                                                                                                                                       |
 
 What it got wrong on the way, and how that came out:
 
@@ -205,11 +205,11 @@ What it got wrong on the way, and how that came out:
 435 unit and integration tests and 18 browser tests pass. These were measured on the live site, over the internet, from
 one laptop in India:
 
-| Question                                         | Result on the live site                                                     |
-| ------------------------------------------------ | --------------------------------------------------------------------------- |
-| Does every ball reach every fan within a second? | Yes. 50 fans, 100 balls, 5,000 deliveries. The slowest took 461 ms          |
-| Does a returning fan get every missed ball?      | Yes. 10 fans were gone for 12 seconds and got all 5 balls each, in order    |
-| Does the match go on with nobody watching?       | No, it pauses. The next fan got the next ball of the same game after 0.56 s |
+| Question                                         | Result on the live site                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Does every ball reach every fan within a second? | Yes. 50 fans, 100 balls, 5,000 deliveries, with AI on. The slowest took 658 ms |
+| Does a returning fan get every missed ball?      | Yes. 10 fans were gone for 12 seconds and got all 5 balls each, in order       |
+| Does the match go on with nobody watching?       | No, it pauses. The next fan got the next ball of the same game after 0.56 s    |
 
 And these on the laptop itself, where the server never sleeps:
 
@@ -230,35 +230,36 @@ brief point by point.
 Set them in `.env` or in the environment. Only `DATABASE_URL` is always needed, and `pnpm dev` provides
 that one by itself.
 
-| Name                   | Default                 | Meaning                                                                           |
-| ---------------------- | ----------------------- | --------------------------------------------------------------------------------- |
-| `DATABASE_URL`         |                         | PostgreSQL address. A direct connection, unless `DATABASE_POOLED` is `true`       |
-| `DATABASE_POOLED`      | `false`                 | `true` if the address is a transaction pooler. Needs `RUN_MIGRATIONS=false`       |
-| `NODE_ENV`             | `development`           | `production` turns on HTTPS-only cookies and requires `PUBLIC_ORIGIN`             |
-| `PUBLIC_ORIGIN`        |                         | The address fans use. Render and Vercel provide it                                |
-| `HOST`, `PORT`         | `0.0.0.0`, `3000`       | Where the server listens                                                          |
-| `TRUST_PROXY`          | `0`                     | How many proxies are in front, so that each fan gets their own rate limit         |
-| `WS_ALLOWED_ORIGINS`   |                         | Other sites whose pages may open the socket, separated by commas                  |
-| `WS_MAX_CONNECTIONS`   | `5000`                  | Sockets one instance accepts                                                      |
-| `WS_MAX_AGE_SECONDS`   | `0`                     | Asks each fan to reconnect after this long, for hosts that cut long connections   |
-| `IDLE_PAUSE_MINUTES`   | `0`                     | Pages nobody has touched for this long disconnect until someone returns           |
-| `REDIS_URL`            |                         | Only useful with two or more instances                                            |
-| `BALL_INTERVAL_MS`     | `2400`                  | Time between balls, 3000 at most                                                  |
-| `SIMULATOR_ENABLED`    | `true`                  | `false` for an instance that should not bowl                                      |
-| `WORKER_INLINE`        | `true`                  | `false` if you run `pnpm worker` separately                                       |
-| `RUN_MIGRATIONS`       | `true`                  | `false` if you run `pnpm db:migrate` yourself                                     |
-| `DATABASE_POOL_SIZE`   | `10`                    | Connections for the API. The feed uses 4 more and the worker 3                    |
-| `AI_PROVIDER`          | `none`                  | `gemini`, `groq`, `openrouter` or `custom`                                        |
-| `AI_API_KEY`           |                         | The key for it                                                                    |
-| `AI_MODEL`             |                         | One model, or several separated by commas that are tried in that order            |
-| `AI_MODEL_COMMENTARY`  | same as `AI_MODEL`      | A separate model for commentary, so that it does not use up the quota chat needs  |
-| `AI_BASE_URL`          |                         | For `custom`: the address of an OpenAI-compatible API                             |
-| `AI_REASONING_EFFORT`  | depends on the provider | Passed on to the model                                                            |
-| `AI_TIMEOUT_MS`        | `4000`                  | How long a fan waits for moderation or for a question to be understood            |
-| `AI_COMMENTARY_ALWAYS` | `true`                  | `false` writes lines only while someone is watching                               |
-| `AI_COMMENTARY_RPM`    | `10`                    | Commentary requests per minute, all instances together. Each covers all new balls |
-| `AI_COMMENTARY_BATCH`  | `12`                    | The most balls in one request                                                     |
-| `LOG_LEVEL`            | `info`                  | `debug`, `info`, `warn`, `error`, `fatal` or `silent`                             |
+| Name                   | Default                 | Meaning                                                                                   |
+| ---------------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         |                         | PostgreSQL address. A direct connection, unless `DATABASE_POOLED` is `true`               |
+| `DATABASE_POOLED`      | `false`                 | `true` if the address is a transaction pooler. Needs `RUN_MIGRATIONS=false`               |
+| `NODE_ENV`             | `development`           | `production` turns on HTTPS-only cookies and requires `PUBLIC_ORIGIN`                     |
+| `PUBLIC_ORIGIN`        |                         | The address fans use. Render and Vercel provide it                                        |
+| `HOST`, `PORT`         | `0.0.0.0`, `3000`       | Where the server listens                                                                  |
+| `TRUST_PROXY`          | `0`                     | How many proxies are in front, so that each fan gets their own rate limit                 |
+| `WS_ALLOWED_ORIGINS`   |                         | Other sites whose pages may open the socket, separated by commas                          |
+| `WS_MAX_CONNECTIONS`   | `5000`                  | Sockets one instance accepts                                                              |
+| `WS_MAX_AGE_SECONDS`   | `0`                     | Asks each fan to reconnect after this long, for hosts that cut long connections           |
+| `IDLE_PAUSE_MINUTES`   | `0`                     | Pages nobody has touched for this long disconnect until someone returns                   |
+| `REDIS_URL`            |                         | Only useful with two or more instances                                                    |
+| `BALL_INTERVAL_MS`     | `2400`                  | Time between balls, 3000 at most                                                          |
+| `SIMULATOR_ENABLED`    | `true`                  | `false` for an instance that should not bowl                                              |
+| `WORKER_INLINE`        | `true`                  | `false` if you run `pnpm worker` separately                                               |
+| `RUN_MIGRATIONS`       | `true`                  | `false` if you run `pnpm db:migrate` yourself                                             |
+| `DATABASE_POOL_SIZE`   | `10`                    | Connections for the API. The feed uses 4 more and the worker 3                            |
+| `AI_PROVIDER`          | `none`                  | `gemini`, `groq`, `openrouter` or `custom`                                                |
+| `AI_API_KEY`           |                         | The key for it                                                                            |
+| `AI_MODEL`             |                         | One model, or several separated by commas that are tried in that order                    |
+| `AI_MODEL_CHAT`        | same as `AI_MODEL`      | Models for checking chat, in order. Chat refuses what it cannot check, so give it its own |
+| `AI_MODEL_COMMENTARY`  | same as `AI_MODEL`      | A separate model for commentary, so that it does not use up the quota chat needs          |
+| `AI_BASE_URL`          |                         | For `custom`: the address of an OpenAI-compatible API                                     |
+| `AI_REASONING_EFFORT`  | depends on the provider | Passed on to the model                                                                    |
+| `AI_TIMEOUT_MS`        | `4000`                  | How long a fan waits for moderation or for a question to be understood                    |
+| `AI_COMMENTARY_ALWAYS` | `true`                  | `false` writes lines only while someone is watching                                       |
+| `AI_COMMENTARY_RPM`    | `10`                    | Commentary requests per minute, all instances together. Each covers all new balls         |
+| `AI_COMMENTARY_BATCH`  | `12`                    | The most balls in one request                                                             |
+| `LOG_LEVEL`            | `info`                  | `debug`, `info`, `warn`, `error`, `fatal` or `silent`                                     |
 
 ## What breaks first at 100,000 fans
 

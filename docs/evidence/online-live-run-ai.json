@@ -1,0 +1,47 @@
+{
+  "test": "every ball to every connected fan within one second",
+  "verdict": "pass",
+  "target": "https://krikbuzz-live-ebon-nine.vercel.app",
+  "scope": "over the public network",
+  "commit": "23e5c35",
+  "modifiedSinceCommit": false,
+  "runner": {
+    "platform": "win32",
+    "node": "v25.5.0"
+  },
+  "startedAt": "2026-12-27T03:52:17.803Z",
+  "finishedAt": "2026-12-27T03:56:22.610Z",
+  "match": "demo",
+  "clients": 50,
+  "balls": {
+    "from": 643,
+    "to": 742,
+    "count": 100,
+    "storedInRange": 100
+  },
+  "receipts": {
+    "expected": 5000,
+    "received": 5000,
+    "missing": 0,
+    "duplicates": 0,
+    "outOfOrder": 0,
+    "disconnected": 0,
+    "lateAtOrOver1000Ms": 0
+  },
+  "delayMs": {
+    "min": 70.7,
+    "p50": 183.6,
+    "p95": 318.4,
+    "p99": 339.5,
+    "max": 657.7,
+    "worstClient": 43,
+    "worstSeq": 667
+  },
+  "clock": {
+    "offsetMs": -1270.1,
+    "uncertaintyMs": 70.9
+  },
+  "longestGapBetweenBallsMs": 2413,
+  "server": "not recorded: ADMIN_TOKEN was not set",
+  "missing": []
+}

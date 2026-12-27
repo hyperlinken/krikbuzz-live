@@ -82,12 +82,13 @@ docker compose up --build --detach
 
 ## Choosing an AI provider
 
-Set `AI_PROVIDER`, `AI_API_KEY` and `AI_MODEL`, then run `pnpm check:ai`. It sends about 35 invented
+Set `AI_PROVIDER`, `AI_API_KEY` and `AI_MODEL`, then run `pnpm check:ai`. It sends about 45 invented
 samples through the real prompts and says whether the model does all four jobs well enough. `.env.example`
-suggests settings for free Groq and Gemini keys. They come from the providers' documentation and have not
-been tried.
+suggests settings for free Groq and Gemini keys. The live site runs on the Groq ones. The Gemini ones come from
+its documentation and have not been tried.
 
-With a free key, use a different model for commentary and set `AI_COMMENTARY_ALWAYS=false`. Otherwise
+Free keys count requests for each model: Groq allowed 100 a day in December 2026. So give chat its own
+model with `AI_MODEL_CHAT`, use another one for commentary, and set `AI_COMMENTARY_ALWAYS=false`. Otherwise
 commentary for a match nobody watches uses up the quota that chat needs. Balls bowled to an empty room
 then show their factual line. With a paid key, leave it at `true` and every ball gets an AI line.
 
